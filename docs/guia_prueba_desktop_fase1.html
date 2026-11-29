@@ -27,6 +27,10 @@
   .tag.win{background:var(--green);}
   .tag.exe{background:#7C3AED;}
   .tag.data{background:#0F766E;}
+  .tag.prod{background:#C62828;}
+  .group-title{font-size:13px;font-weight:700;color:var(--navy);text-transform:uppercase;
+    letter-spacing:0.4px;margin:22px 0 10px;padding-top:14px;border-top:1px dashed var(--line);}
+  .group-title:first-of-type{margin-top:6px;padding-top:0;border-top:none;}
   .danger{background:#FDECEC;border-left:4px solid #C62828;border-radius:4px;
     padding:12px 14px;font-size:13px;margin:10px 0;color:#7A1515;}
   ol.steps{padding-left:0;list-style:none;margin:0;}
@@ -62,12 +66,14 @@
 
 <section class="card">
   <p style="margin-top:0;color:var(--muted);">
-    Esta guía tiene cuatro partes: una prueba <strong>limitada en Mac</strong> para que Nico
+    Esta guía tiene cinco partes: una prueba <strong>limitada en Mac</strong> para que Nico
     valide el flujo rápido por su cuenta, la <strong>instalación completa en Windows</strong>
     para hacerlo con Rodrigo en el computador del acceso, una prueba aparte del
-    <strong>instalador <code class="inline">.exe</code></strong> (Fase 2), y sacar los
+    <strong>instalador <code class="inline">.exe</code></strong> (Fase 2), sacar los
     <strong>archivos de tiempos</strong> que ya tiene guardados el PC del acceso (también
-    Fase 2). Marca las casillas a medida que avanzas — se guardan en este navegador.
+    Fase 2), y un <strong>checklist final</strong> agrupado por tema para no dejar nada sin
+    probar antes de ir a producción de verdad. Marca las casillas a medida que avanzas — se
+    guardan en este navegador.
   </p>
 </section>
 
@@ -405,6 +411,146 @@ romeral_tiempos_impresion.jsonl</div>
       <h3>4. Qué traerme de vuelta</h3>
       <p>Los dos archivos tal cual, o el aviso de cuál no existía (paso 2). Nada más —
       el análisis lo hago yo de ahí en adelante.</p>
+    </div></li>
+  </ol>
+</section>
+
+<section class="card">
+  <span class="tag prod">CHECKLIST FINAL · ANTES DE PRODUCCIÓN</span>
+  <h2>Parte 5 — Todo lo que hay que probar antes de dejarlo en el acceso de verdad</h2>
+
+  <div class="warn">
+    Esto no reemplaza las Partes 1-4 — es la lista completa, agrupada por tema, para no dejar
+    nada sin probar antes de que esta versión reemplace a la que usa Rodrigo hoy. Algunos
+    puntos ya los cubriste en pasos anteriores; están repetidos aquí a propósito, para tener
+    todo junto en un solo lugar al final.
+  </div>
+
+  <div class="group-title">Lector QR / pistola 2D</div>
+  <ol class="steps" id="prod-qr-steps">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Escanear desde la pantalla real de un celular, no solo impreso</h3>
+      <p>Prueba con distinto brillo y, si puedes, afuera con luz de sol directa — es la
+      condición real del acceso y donde más suelen fallar los lectores 2D.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>El cursor queda siempre activo en el campo de escaneo</h3>
+      <p>Sin tener que hacer clic cada vez antes de escanear la siguiente entrada.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Escanear la misma entrada dos veces seguidas sin querer</h3>
+      <p>Debe mostrar "ya canjeada" con la fecha/hora correcta — no un error raro ni que se
+      cuelgue la pantalla.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Escanear algo que no es un QR de entrada</h3>
+      <p>Un código de barras cualquiera, o un QR de otra app. La app no se debe caer —
+      tiene que mostrar un error razonable.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Probar la búsqueda manual por número de pedido o correo</h3>
+      <p>Para el caso de que el QR no se pueda leer en el momento — confirmar que encuentra
+      la entrada igual.</p>
+    </div></li>
+  </ol>
+
+  <div class="group-title">Flujo de canje online — los distintos estados</div>
+  <ol class="steps" id="prod-flujo-steps">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Entrada válida</h3>
+      <p>Muestra nombre del comprador, número de pedido, cantidad de personas, detalle de
+      precios y total pagado.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Entrada anulada o reembolsada</h3>
+      <p>Pídeme que anule una entrada de prueba en WooCommerce antes, para ver el mensaje
+      real en pantalla.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Entrada fuera de temporada</h3>
+      <p>Si quieres probar este caso, avísame y te genero una con la vigencia ya vencida.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Dos personas canjeando la misma entrada casi al mismo tiempo</h3>
+      <p>El canje tiene que ser atómico — solo una debe ganar. Es difícil de probar solo;
+      avísame si quieres que lo verifiquemos juntos (por ejemplo, dos personas apretando
+      "Canjear" casi a la vez en dos pantallas).</p>
+    </div></li>
+  </ol>
+
+  <div class="group-title">Emisión de boleta</div>
+  <ol class="steps" id="prod-boleta-steps">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>La boleta se emite por el monto total pagado</h3>
+      <p>No por el precio de lista del acceso — si hubo un descuento en la compra online,
+      el total tiene que coincidir con lo que WooCommerce cobró.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>El timbre (PDF417) sale legible en el papel térmico de 80&nbsp;mm</h3>
+      <p>Si tienes cómo, escanéalo con el lector del SII o una app de verificación de DTE
+      para confirmar que se lee bien.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Caso de boleta pendiente</h3>
+      <p>Si se puede simular una falla de emisión, confirmar que la entrada queda "canjeada
+      con boleta pendiente" en la lista del supervisor, y que la persona igual entra (ya
+      pagó, eso no se bloquea).</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>El folio coincide</h3>
+      <p>El folio que muestra la pantalla de ROMERAL es el mismo que aparece en el portal
+      de Facturacion.cl para esa venta.</p>
+    </div></li>
+  </ol>
+
+  <div class="group-title">Cierre de caja</div>
+  <ol class="steps" id="prod-cierre-steps">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>La línea "Online" aparece separada</h3>
+      <p>Con el conteo de personas y boletas correcto, y sin sumar al efectivo esperado del
+      día.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Pide clave de supervisor para cerrar</h3>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>No deja vender si queda un día anterior sin cerrar</h3>
+      <p>Solo probarlo si se puede hacer sin arriesgar el cierre real de un día de verdad.</p>
+    </div></li>
+  </ol>
+
+  <div class="group-title">Conectividad y modo sin conexión</div>
+  <ol class="steps" id="prod-conectividad-steps">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Desconectar el internet a propósito durante un escaneo</h3>
+      <p>Desenchufa el Starlink o desconecta el wifi del PC un momento mientras intentas
+      canjear. El mensaje de error tiene que ser claro ("sin conexión") — la app no se debe
+      quedar pegada ni mostrar algo confuso.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Rodrigo sabe qué hacer si se corta el internet</h3>
+      <p>Tiene que existir un procedimiento simple y escrito para ese caso — si todavía no
+      lo armamos, avísame antes de ir a producción y lo dejamos documentado.</p>
+    </div></li>
+  </ol>
+
+  <div class="group-title">Antes de dejarlo en producción de verdad</div>
+  <ol class="steps" id="prod-final-steps">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>La versión anterior sigue instalada y disponible</h3>
+      <p>En otra carpeta, intacta, por si hay que volver atrás rápido.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Respaldo manual de ROMERAL_Datos justo antes del cambio</h3>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Probar todo esto en un día de baja demanda</h3>
+      <p>No el primer día de temporada alta — así hay margen si algo falla.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Confirmación del contador sobre el momento de emisión</h3>
+      <p>Que emitir la boleta al canjear (no al pagar) está bien tributariamente — si
+      todavía no se confirmó, es la pregunta abierta #14 de <code class="inline">docs/PROYECTO.md</code>.</p>
     </div></li>
   </ol>
 </section>
