@@ -32,6 +32,20 @@ from tkinter import ttk, messagebox, filedialog, simpledialog
 
 APP_DIR = Path.home() / 'Documents' / 'ROMERAL_Datos'
 APP_DIR.mkdir(parents=True, exist_ok=True)
+
+if __name__=='__main__' and len(sys.argv)==4 and sys.argv[1]=='--emitir-venta':
+    # Dispatched before opening the gate's own DB connection (below), so this
+    # re-entrant call never competes for that connection's write lock — it
+    # leaves EMISION_REAL_CONTROLADA.operacion() to open its own, with the
+    # longer timeout it already uses for a real SOAP call.
+    import EMISION_REAL_CONTROLADA
+    try:
+        print(EMISION_REAL_CONTROLADA.operacion(int(sys.argv[2]), sys.argv[3]), flush=True)
+    except Exception as exc:
+        print('EMISIÓN DETENIDA: ' + str(exc), flush=True, file=sys.stderr)
+        sys.exit(2)
+    sys.exit(0)
+
 DB = APP_DIR / 'romeral.sqlite3'
 
 
@@ -1538,15 +1552,5 @@ class Romeral(tk.Tk):
   except OSError as e:messagebox.showerror('Error',str(e))
 
 if __name__=='__main__':
- if len(sys.argv)==4 and sys.argv[1]=='--emitir-venta':
-  import EMISION_REAL_CONTROLADA
-  try:
-   print(EMISION_REAL_CONTROLADA.operacion(int(sys.argv[2]),sys.argv[3]),flush=True)
-  except Exception as exc:
-   print('EMISIÓN DETENIDA: '+str(exc),flush=True,file=sys.stderr)
-   conn.close()
-   sys.exit(2)
-  conn.close()
-  sys.exit(0)
  try:Romeral().mainloop()
  finally:conn.close()
