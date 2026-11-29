@@ -1,0 +1,26 @@
+name: Build desktop .exe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        working-directory: desktop
+        run: |
+          pip install -r requirements_windows.txt
+          pip install -r requirements-build.txt
+      - name: Build with PyInstaller
+        working-directory: desktop
+        run: pyinstaller romeral.spec --noconfirm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ROMERAL-windows-${{ github.sha }}
+          path: desktop/dist/ROMERAL
+          if-no-files-found: error
