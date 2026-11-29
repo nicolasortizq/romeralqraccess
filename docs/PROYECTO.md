@@ -2,7 +2,7 @@
 
 Documento maestro del proyecto. Reúne el contexto, las decisiones tomadas, el alcance por fases, el diseño propuesto y las preguntas abiertas. Es la referencia para trabajar desde este chat, desde un servidor o desde Claude Code en una terminal.
 
-Versión: 0.2 (23-11-2026)
+Versión: 0.3 (29-11-2026)
 Responsable: Nico (agencia)
 Cliente: Rodrigo, Valle del Romeral SpA (RUT 78.180.502-5)
 
@@ -368,6 +368,17 @@ La carpeta `desktop/` parte como copia de `mock/ROMERAL_v2_10_19/`. La copia en 
 13. ¿Se aprueba que el precio del acceso viva en nuestro sistema y no en WooCommerce?
 14. Validar con el contador de Rodrigo que la boleta de una entrada online se emita al canjearla.
 
+**Backlog pospuesto a después de la Fase 2** (no bloquean pasar a producción la Fase 1)
+
+15. Confirmar en Google Workspace que la autenticación DKIM de `vallederomeral.cl` quedó
+    activada (el registro DNS ya propagó; falta solo confirmarlo en el panel de
+    administración).
+16. Normalizar los correos propios de WooCommerce (pedido pendiente de pago, procesando,
+    cancelado, reembolsado) con la misma marca del correo del QR. La imagen de cabecera
+    y los colores ya están listos en `mock/frames/assets/woocommerce_email_header.png`;
+    falta que alguien con acceso a WordPress lo configure en WooCommerce → Ajustes →
+    Correos electrónicos → Plantilla de correo electrónico.
+
 ---
 
 ## 12. Plan de la semana 1 **[DECIDIDO en alcance; el detalle lo genera superpowers en `docs/plans/`]**
@@ -402,3 +413,4 @@ La carpeta `desktop/` parte como copia de `mock/ROMERAL_v2_10_19/`. La copia en 
 |---|---|---|
 | 23-11-2026 | 0.1 | Primera versión con contexto, decisiones y las tres fases |
 | 23-11-2026 | 0.2 | Versión base v2.10.19, VPS elegido, Fase 1 aprobada, OpenAPI, superpowers, plan de la semana 1 |
+| 29-11-2026 | 0.3 | Fase 1 desplegada en el VPS real (`acceso.vallederomeral.cl`) y validada de punta a punta con una compra real en modo de prueba de Webpay. Agregada la exclusión de fechas de temporada (`SeasonBlackoutDate`, ej. 1 de enero) y el correo rediseñado con marca propia. Pendiente: instalación en Windows con el lector físico (bloqueado por vacaciones de Rodrigo) antes del primer pedido real. Backlog de DKIM y correos de WooCommerce pospuesto a después de la Fase 2 (sección 11, ítems 15-16). |
