@@ -78,9 +78,15 @@
 
   <ol class="steps" id="mac-steps">
     <li><input type="checkbox"><div class="step-body">
-      <h3>1. Instalar Python 3.12</h3>
+      <h3>1. Instalar Python 3.12 (con soporte para Tkinter)</h3>
       <p>Si no lo tienes: <code class="inline">brew install python@3.12</code>, o bájalo de
       <code class="inline">python.org</code>.</p>
+      <div class="warn">
+        Homebrew no instala el soporte de Tkinter por defecto — si al abrir la app
+        aparece <code class="inline">ModuleNotFoundError: No module named '_tkinter'</code>,
+        corre además: <code class="inline">brew install python-tk@3.12</code>, y vuelve a
+        intentar.
+      </div>
     </div></li>
 
     <li><input type="checkbox"><div class="step-body">
