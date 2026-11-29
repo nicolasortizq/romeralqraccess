@@ -13,9 +13,9 @@ Aplicación de escritorio para la venta de entradas y el canje en el acceso de V
 
 ## Generar el `.exe` sin un PC Windows
 
-**Estado actual: el `.exe` generado así todavía NO puede emitir boletas. No instalarlo en el PC de caja.** `romeral.py` emite el DTE 39 llamando a `EMISION_REAL_CONTROLADA.py` como un proceso aparte, asumiendo que puede ejecutar un Python normal (`sys.executable`) y leer ese archivo desde el disco junto a `romeral.py`. Ninguna de las dos cosas es cierta dentro de un `.exe` empaquetado: no hay un Python al que llamar, y ese archivo no viaja dentro del paquete. El resultado es que cada venta terminaría en "RESULTADO INCIERTO" después de una espera larga, sin emitir nada. Resolver esto es trabajo de código vivo (no de este empaquetado) y queda para la rama de reestructuración, con aprobación explícita de Nico antes de probarlo con emisión real. Mientras tanto, este `.exe` solo sirve para verificar que la aplicación arranca y la interfaz se ve bien.
+**Estado actual: no instalar este `.exe` en el PC de caja todavía, aunque la emisión ya está arreglada en el código.** `romeral.py` emitía el DTE 39 llamando a `EMISION_REAL_CONTROLADA.py` como un proceso aparte, asumiendo un Python normal y ese archivo en el disco — ninguna de las dos cosas existía dentro de un `.exe` empaquetado. Esto ya se corrigió: dentro del `.exe`, la emisión se relanza a sí misma (`ROMERAL.exe --emitir-venta ...`) en vez de llamar a un archivo externo. El arreglo tiene pruebas automáticas que nunca contactan a Facturacion.cl, y el `.exe` ya se generó y arrancó correctamente en un runner de Windows real (no solo en macOS). Lo único que falta es una venta de prueba real, supervisada y autorizada explícitamente por Nico, antes de confiar en esto para una venta de verdad — nadie ha probado todavía que Windows entregue correctamente la salida de texto de un `.exe` sin consola cuando se relanza a sí mismo así.
 
-Para generarlo igual (con ese límite en mente):
+Para generarlo:
 
 1. **Importante:** este paso solo funciona una vez que `.github/workflows/build-desktop-exe.yml` ya está en la rama `main` — GitHub no deja disparar un workflow manual desde una rama que todavía no se fusionó.
 2. En GitHub, ve a la pestaña **Actions** del repositorio.

@@ -1,8 +1,6 @@
 name: Build desktop .exe
 
 on:
-  push:
-    branches: [fase2-exe-pyinstaller]
   workflow_dispatch:
 
 jobs:
