@@ -11,6 +11,17 @@ Aplicación de escritorio para la venta de entradas y el canje en el acceso de V
 
 **Pendiente:** `CONFIGURAR_IMPRESORA_WINDOWS.bat` y `ACTIVAR_VENTAS_AUTOMATICAS_Windows.bat` invocan `Configurar_Impresora_Windows.py` y `ACTIVAR_VENTAS_AUTOMATICAS.py`, que todavía no se copiaron a `desktop/` (sí existen en `mock/ROMERAL_v2_10_19/`). Hasta que se restauren, esos dos pasos no van a funcionar en esta copia; usa la versión original para configurar la impresora y activar la venta automática mientras tanto.
 
+## Generar el `.exe` sin un PC Windows
+
+También se puede generar el `.exe` de Windows sin tener un PC Windows a mano, usando GitHub Actions:
+
+1. En GitHub, ve a la pestaña **Actions** del repositorio.
+2. Elige el workflow **"Build desktop .exe"** en la lista de la izquierda.
+3. Presiona **Run workflow**.
+4. Cuando termine, descarga el artifact del run — es una carpeta `ROMERAL` comprimida, no un solo archivo; hay que descomprimirla completa.
+5. Crea un acceso directo en el escritorio del PC de caja que apunte a `ROMERAL.exe`, dentro de esa carpeta. El cajero usa ese acceso directo y nunca interactúa con el resto de los archivos de la carpeta.
+6. La primera vez que se abra, Windows va a mostrar la advertencia de "editor desconocido": es esperado, porque el `.exe` no está firmado digitalmente (firmarlo tiene costo y queda como mejora futura, ver `docs/PROYECTO.md`).
+
 ## Instalación y ejecución en Mac
 
 Mac se usa para desarrollo y pruebas, no para la caja en producción. Para la instalación completa paso a paso (incluida la trampa conocida de Homebrew con `python-tk@3.12`), sigue `docs/guia_prueba_desktop_fase1.html`.
