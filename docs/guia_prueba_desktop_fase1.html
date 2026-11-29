@@ -26,6 +26,7 @@
   .tag.mac{background:var(--blue);}
   .tag.win{background:var(--green);}
   .tag.exe{background:#7C3AED;}
+  .tag.data{background:#0F766E;}
   .danger{background:#FDECEC;border-left:4px solid #C62828;border-radius:4px;
     padding:12px 14px;font-size:13px;margin:10px 0;color:#7A1515;}
   ol.steps{padding-left:0;list-style:none;margin:0;}
@@ -61,10 +62,12 @@
 
 <section class="card">
   <p style="margin-top:0;color:var(--muted);">
-    Esta guía tiene dos partes: una prueba <strong>limitada en Mac</strong> para que Nico
-    valide el flujo rápido por su cuenta, y la <strong>instalación completa en Windows</strong>
-    para hacerlo con Rodrigo en el computador del acceso. Marca las casillas a medida que
-    avanzas — se guardan en este navegador.
+    Esta guía tiene cuatro partes: una prueba <strong>limitada en Mac</strong> para que Nico
+    valide el flujo rápido por su cuenta, la <strong>instalación completa en Windows</strong>
+    para hacerlo con Rodrigo en el computador del acceso, una prueba aparte del
+    <strong>instalador <code class="inline">.exe</code></strong> (Fase 2), y sacar los
+    <strong>archivos de tiempos</strong> que ya tiene guardados el PC del acceso (también
+    Fase 2). Marca las casillas a medida que avanzas — se guardan en este navegador.
   </p>
 </section>
 
@@ -256,6 +259,21 @@ print("listo")</pre>
       <p>Si llegan a cerrar caja ese día, confirmar que aparece la línea "Online" con la
       entrada de prueba, sin sumar al efectivo esperado.</p>
     </div></li>
+
+    <li><input type="checkbox"><div class="step-body">
+      <h3>9. Qué traerme de vuelta</h3>
+      <p>Para dar por buena esta instalación, necesito que me cuentes:</p>
+      <ul style="color:var(--muted);font-size:14px;margin:4px 0 0;padding-left:20px;">
+        <li>Si la app abrió igual que siempre al instalar (paso 5).</li>
+        <li>Si el escaneo con la pistola mostró los datos correctos de la entrada (paso 7).</li>
+        <li>Si decidieron emitir la boleta real: qué folio quedó, y si se imprimió el
+        comprobante térmico.</li>
+        <li>Si cerraron caja: si apareció la línea "Online" sin sumar al efectivo esperado
+        (paso 8).</li>
+        <li>Cualquier error o pantalla rara que haya aparecido, aunque les parezca que no
+        tiene que ver.</li>
+      </ul>
+    </div></li>
   </ol>
 </section>
 
@@ -345,6 +363,48 @@ print("listo")</pre>
         <li>Cualquier cosa rara: una segunda ventana que se haya abierto sola, una demora
         larga antes de responder, un error en pantalla.</li>
       </ul>
+    </div></li>
+  </ol>
+</section>
+
+<section class="card">
+  <span class="tag data">WINDOWS · ARCHIVOS DE TIEMPOS</span>
+  <h2>Parte 4 — Sacar los archivos de tiempos del PC del acceso</h2>
+
+  <div class="warn">
+    <strong>Qué es esto:</strong> dos archivos que la app ya viene guardando sola, con el
+    tiempo que demora cada paso de la emisión (armar el TXT, llamar a Facturacion.cl,
+    esperar la respuesta, imprimir). Los necesito para saber en qué parte conviene optimizar
+    — es la base de la Fase 2 de velocidad. No hay que instalar nada, abrir la app, ni
+    entender lo que dicen: solo encontrarlos y mandármelos tal cual.
+  </div>
+
+  <ol class="steps" id="tiempos-steps">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Encontrar los archivos</h3>
+      <p>Abrir el Explorador de Windows y entrar a
+      <code class="inline">Documentos\ROMERAL_Datos</code>. Buscar estos dos:</p>
+      <div class="keybox">romeral_diagnostico_etapas.jsonl
+romeral_tiempos_impresion.jsonl</div>
+    </div></li>
+
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Si alguno no aparece</h3>
+      <p>No es un error — puede que esta versión todavía no haya generado uno de los dos.
+      Avísame cuál falta y seguimos solo con el que sí está.</p>
+    </div></li>
+
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. Copiarlos y mandármelos</h3>
+      <p>Son archivos de texto plano con tiempos y fechas — no tienen contraseñas, datos de
+      tarjetas ni nada de clientes. Cópialos a un pendrive, o mándamelos directo por correo,
+      WhatsApp o Drive, como estén (no hace falta comprimirlos ni editarlos).</p>
+    </div></li>
+
+    <li><input type="checkbox"><div class="step-body">
+      <h3>4. Qué traerme de vuelta</h3>
+      <p>Los dos archivos tal cual, o el aviso de cuál no existía (paso 2). Nada más —
+      el análisis lo hago yo de ahí en adelante.</p>
     </div></li>
   </ol>
 </section>
