@@ -13,14 +13,17 @@ Aplicación de escritorio para la venta de entradas y el canje en el acceso de V
 
 ## Generar el `.exe` sin un PC Windows
 
-También se puede generar el `.exe` de Windows sin tener un PC Windows a mano, usando GitHub Actions:
+**Estado actual: el `.exe` generado así todavía NO puede emitir boletas. No instalarlo en el PC de caja.** `romeral.py` emite el DTE 39 llamando a `EMISION_REAL_CONTROLADA.py` como un proceso aparte, asumiendo que puede ejecutar un Python normal (`sys.executable`) y leer ese archivo desde el disco junto a `romeral.py`. Ninguna de las dos cosas es cierta dentro de un `.exe` empaquetado: no hay un Python al que llamar, y ese archivo no viaja dentro del paquete. El resultado es que cada venta terminaría en "RESULTADO INCIERTO" después de una espera larga, sin emitir nada. Resolver esto es trabajo de código vivo (no de este empaquetado) y queda para la rama de reestructuración, con aprobación explícita de Nico antes de probarlo con emisión real. Mientras tanto, este `.exe` solo sirve para verificar que la aplicación arranca y la interfaz se ve bien.
 
-1. En GitHub, ve a la pestaña **Actions** del repositorio.
-2. Elige el workflow **"Build desktop .exe"** en la lista de la izquierda.
-3. Presiona **Run workflow**.
-4. Cuando termine, descarga el artifact del run — es una carpeta `ROMERAL` comprimida, no un solo archivo; hay que descomprimirla completa.
-5. Crea un acceso directo en el escritorio del PC de caja que apunte a `ROMERAL.exe`, dentro de esa carpeta. El cajero usa ese acceso directo y nunca interactúa con el resto de los archivos de la carpeta.
-6. La primera vez que se abra, Windows va a mostrar la advertencia de "editor desconocido": es esperado, porque el `.exe` no está firmado digitalmente (firmarlo tiene costo y queda como mejora futura, ver `docs/PROYECTO.md`).
+Para generarlo igual (con ese límite en mente):
+
+1. **Importante:** este paso solo funciona una vez que `.github/workflows/build-desktop-exe.yml` ya está en la rama `main` — GitHub no deja disparar un workflow manual desde una rama que todavía no se fusionó.
+2. En GitHub, ve a la pestaña **Actions** del repositorio.
+3. Elige el workflow **"Build desktop .exe"** en la lista de la izquierda.
+4. Presiona **Run workflow**.
+5. Cuando termine, descarga el artifact del run. Al descomprimirlo (no es una carpeta `ROMERAL` dentro del zip: el contenido de esa carpeta queda directamente en la raíz del zip) vas a ver `ROMERAL.exe` junto a una carpeta `_internal/`. Los dos tienen que quedar siempre juntos, en la misma carpeta — mover o copiar solo `ROMERAL.exe` a otro lado lo rompe.
+6. Crea un acceso directo en el escritorio del PC de caja que apunte a `ROMERAL.exe`. El cajero usa ese acceso directo y nunca interactúa con `_internal/` ni con el resto de los archivos.
+7. La primera vez que se abra, Windows va a mostrar la advertencia de "editor desconocido": es esperado, porque el `.exe` no está firmado digitalmente (firmarlo tiene costo y queda como mejora futura, ver `docs/PROYECTO.md`).
 
 ## Instalación y ejecución en Mac
 
