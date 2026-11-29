@@ -33,6 +33,16 @@ from tkinter import ttk, messagebox, filedialog, simpledialog
 APP_DIR = Path.home() / 'Documents' / 'ROMERAL_Datos'
 APP_DIR.mkdir(parents=True, exist_ok=True)
 DB = APP_DIR / 'romeral.sqlite3'
+
+
+def _comando_emision(venta_id, total):
+    confirmacion = f'EMITIR {venta_id} {total}'
+    if getattr(sys, 'frozen', False):
+        return [sys.executable, '--emitir-venta', str(venta_id), confirmacion]
+    return [sys.executable, str(Path(__file__).with_name('EMISION_REAL_CONTROLADA.py')),
+            '--venta', str(venta_id), confirmacion]
+
+
 PAYMENTS = ('Efectivo', 'Webpay', 'Tarjeta')
 MANUALES = ('Cabañas', 'Camping')
 def nombre_visible(tipo): return 'Cabañas' if tipo == 'Alojamiento' else tipo
@@ -788,8 +798,7 @@ class Romeral(tk.Tk):
   def trabajo():
    inicio_soap=time.monotonic()
    try:
-    proceso=subprocess.run([sys.executable,str(Path(__file__).with_name('EMISION_REAL_CONTROLADA.py')),
-      '--venta',str(venta_id),f'EMITIR {venta_id} {total}'],capture_output=True,text=True,
+    proceso=subprocess.run(_comando_emision(venta_id,total),capture_output=True,text=True,
       timeout=100,cwd=str(Path(__file__).parent))
     mensaje=(proceso.stdout if proceso.returncode==0 else proceso.stderr).strip()
     if not mensaje:mensaje='Resultado no confirmado. NO REINTENTAR; verificar en Facturacion.com.'
@@ -954,7 +963,7 @@ class Romeral(tk.Tk):
    self.emision_en_curso=True;boton.config(state='disabled');estado.set('Enviando una sola vez. No cierres ROMERAL ni repitas la operación.');win.update_idletasks()
    def trabajo():
     try:
-     proceso=subprocess.run([sys.executable,str(Path(__file__).with_name('EMISION_REAL_CONTROLADA.py')),'--venta',str(vid),f'EMITIR {vid} {total}'],capture_output=True,text=True,timeout=100,cwd=str(Path(__file__).parent))
+     proceso=subprocess.run(_comando_emision(vid,total),capture_output=True,text=True,timeout=100,cwd=str(Path(__file__).parent))
      mensaje=(proceso.stdout if proceso.returncode==0 else proceso.stderr).strip()
      if not mensaje:mensaje='Sin respuesta interpretable. Revisar portal antes de cualquier acción.'
     except Exception as exc:
@@ -1529,5 +1538,15 @@ class Romeral(tk.Tk):
   except OSError as e:messagebox.showerror('Error',str(e))
 
 if __name__=='__main__':
+ if len(sys.argv)==4 and sys.argv[1]=='--emitir-venta':
+  import EMISION_REAL_CONTROLADA
+  try:
+   print(EMISION_REAL_CONTROLADA.operacion(int(sys.argv[2]),sys.argv[3]),flush=True)
+  except Exception as exc:
+   print('EMISIÓN DETENIDA: '+str(exc),flush=True,file=sys.stderr)
+   conn.close()
+   sys.exit(2)
+  conn.close()
+  sys.exit(0)
  try:Romeral().mainloop()
  finally:conn.close()

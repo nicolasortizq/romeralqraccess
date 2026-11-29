@@ -64,3 +64,72 @@ def test_the_app_database_is_created_under_home_not_the_real_one(tmp_path):
     """Proves the two tests above never touch ~/Documents/ROMERAL_Datos."""
     _run("import romeral", tmp_path)
     assert (tmp_path / 'Documents' / 'ROMERAL_Datos' / 'romeral.sqlite3').exists()
+
+
+RUN_COMANDO_EMISION = """
+import runpy
+import sys
+mod = runpy.run_path('romeral.py', run_name='_probe')
+print(mod['_comando_emision'](5, 12000))
+"""
+
+RUN_COMANDO_EMISION_FROZEN = """
+import runpy
+import sys
+sys.frozen = True
+mod = runpy.run_path('romeral.py', run_name='_probe')
+print(mod['_comando_emision'](5, 12000))
+"""
+
+
+def test_comando_emision_targets_the_script_by_path_when_not_frozen(tmp_path):
+    result = _run(RUN_COMANDO_EMISION, tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "EMISION_REAL_CONTROLADA.py', '--venta', '5', 'EMITIR 5 12000'" in result.stdout
+
+
+def test_comando_emision_relaunches_itself_when_frozen(tmp_path):
+    result = _run(RUN_COMANDO_EMISION_FROZEN, tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "'--emitir-venta', '5', 'EMITIR 5 12000'" in result.stdout
+    assert 'EMISION_REAL_CONTROLADA.py' not in result.stdout
+
+
+RUN_EMITIR_VENTA_SUCCESS = """
+import runpy
+import sys
+import tkinter
+import EMISION_REAL_CONTROLADA
+tkinter.Tk.mainloop = lambda self: print('STARTUP_OK')
+EMISION_REAL_CONTROLADA.operacion = lambda vid, conf: f'FAKE RESULT {vid} {conf}'
+sys.argv = ['romeral.py', '--emitir-venta', '5', 'EMITIR 5 12000']
+runpy.run_path('romeral.py', run_name='__main__')
+"""
+
+
+def test_running_romeral_with_emitir_venta_flag_dispatches_without_opening_a_window(tmp_path):
+    result = _run(RUN_EMITIR_VENTA_SUCCESS, tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert 'FAKE RESULT 5 EMITIR 5 12000' in result.stdout
+    assert 'STARTUP_OK' not in result.stdout
+
+
+RUN_EMITIR_VENTA_FAILURE = """
+import runpy
+import sys
+import tkinter
+import EMISION_REAL_CONTROLADA
+tkinter.Tk.mainloop = lambda self: print('STARTUP_OK')
+def _boom(vid, conf):
+    raise RuntimeError('RESULTADO INCIERTO. NO REPETIR. Revisar portal Facturacion.com antes de cualquier acción.')
+EMISION_REAL_CONTROLADA.operacion = _boom
+sys.argv = ['romeral.py', '--emitir-venta', '5', 'EMITIR 5 12000']
+runpy.run_path('romeral.py', run_name='__main__')
+"""
+
+
+def test_running_romeral_with_emitir_venta_flag_reports_operacion_failure_on_stderr(tmp_path):
+    result = _run(RUN_EMITIR_VENTA_FAILURE, tmp_path)
+    assert result.returncode == 2
+    assert 'EMISIÓN DETENIDA: RESULTADO INCIERTO' in result.stderr
+    assert 'STARTUP_OK' not in result.stdout
