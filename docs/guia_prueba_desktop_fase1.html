@@ -25,6 +25,9 @@
     padding:3px 10px;border-radius:12px;color:#fff;margin-bottom:10px;}
   .tag.mac{background:var(--blue);}
   .tag.win{background:var(--green);}
+  .tag.exe{background:#7C3AED;}
+  .danger{background:#FDECEC;border-left:4px solid #C62828;border-radius:4px;
+    padding:12px 14px;font-size:13px;margin:10px 0;color:#7A1515;}
   ol.steps{padding-left:0;list-style:none;margin:0;}
   ol.steps > li{display:flex;gap:12px;margin-bottom:16px;align-items:flex-start;}
   ol.steps input[type=checkbox]{margin-top:4px;width:18px;height:18px;flex:none;accent-color:var(--green);}
@@ -252,6 +255,96 @@ print("listo")</pre>
       <h3>8. Revisar el cierre de caja</h3>
       <p>Si llegan a cerrar caja ese día, confirmar que aparece la línea "Online" con la
       entrada de prueba, sin sumar al efectivo esperado.</p>
+    </div></li>
+  </ol>
+</section>
+
+<section class="card">
+  <span class="tag exe">WINDOWS · PRUEBA DEL .EXE</span>
+  <h2>Parte 3 — Probar el <code class="inline">.exe</code> generado con PyInstaller</h2>
+
+  <div class="warn">
+    <strong>Qué es esto:</strong> la Fase 2 agregó la posibilidad de generar un instalador
+    <code class="inline">ROMERAL.exe</code> sin necesitar Python instalado en el PC de caja.
+    Esta parte es la prueba real pendiente: nadie lo ha ejecutado todavía en Windows. No
+    reemplaza la Parte 2 — es una prueba aparte, en una carpeta distinta, sin tocar la
+    instalación que ya está funcionando.
+  </div>
+
+  <div class="danger">
+    <strong>No avances al paso 5 sin hablarlo conmigo primero.</strong> Si este PC tiene
+    <code class="inline">facturacion_produccion.json</code> con <code class="inline">emision_habilitada: true</code>
+    (la misma condición de la Parte 2), presionar "Canjear y emitir boleta" o "EMITIR BOLETA REAL"
+    sobre una venta de prueba va a intentar emitir una <strong>boleta real</strong>, con folio real,
+    exactamente igual que con la instalación normal — el riesgo no es nuevo, pero esta vez
+    además estamos probando algo que nunca corrió en Windows. Avísame antes para que lo
+    autorice explícitamente y lo sigamos juntos.
+  </div>
+
+  <ol class="steps" id="exe-steps">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Confirmar que ya se puede generar el .exe</h3>
+      <p>En GitHub, pestaña <strong>Actions</strong>: si no aparece un workflow llamado
+      <strong>"Build desktop .exe"</strong> en la lista de la izquierda, es porque ese PR
+      todavía no se fusionó a <code class="inline">main</code> — avísame y lo reviso antes
+      de seguir.</p>
+    </div></li>
+
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Generar el .exe</h3>
+      <p>Elegir el workflow "Build desktop .exe" → botón <strong>Run workflow</strong>. Esperar
+      a que termine (un par de minutos) y descargar el artifact del run.</p>
+    </div></li>
+
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. Descomprimir en una carpeta nueva</h3>
+      <p>Al descomprimir el zip, <code class="inline">ROMERAL.exe</code> y la carpeta
+      <code class="inline">_internal/</code> quedan en el mismo nivel. Tienen que quedar
+      siempre juntos, en esa misma carpeta — no mover ni copiar solo el <code class="inline">.exe</code>
+      a otro lado.</p>
+      <p>Usa una carpeta distinta a la instalación de la Parte 2 (por ejemplo
+      <code class="inline">Escritorio\ROMERAL_PRUEBA_EXE</code>), para no mezclar nada.</p>
+    </div></li>
+
+    <li><input type="checkbox"><div class="step-body">
+      <h3>4. Abrir el .exe y revisar que se vea igual</h3>
+      <p>Doble clic en <code class="inline">ROMERAL.exe</code>. La primera vez Windows va a
+      mostrar la advertencia de "editor desconocido" — es esperado, el <code class="inline">.exe</code>
+      no está firmado todavía; igual se puede abrir ("Más información" → "Ejecutar de todas
+      formas").</p>
+      <p>Confirmar que la ventana principal se ve igual que la instalación normal (mismos
+      botones, mismos datos — esta carpeta nueva va a crear su propia base de datos la
+      primera vez). Cerrarla.</p>
+    </div></li>
+
+    <li><input type="checkbox"><div class="step-body">
+      <h3>5. Probar una venta con emisión real (solo con autorización)</h3>
+      <p>Después de que conversemos y me autorices explícitamente: registrar una venta de
+      prueba (la más barata posible) y dejar que se emita, o usar "EMITIR BOLETA REAL" para
+      una venta ya guardada.</p>
+      <p><strong>Anota exactamente qué aparece en pantalla</strong> — el mensaje completo,
+      si dice "RESPUESTA SOAP CONFIRMADA" con un folio, o si dice "no confirmado" / "RESULTADO
+      INCIERTO". Eso es justo lo que no se puede probar sin hacerlo en Windows de verdad.</p>
+    </div></li>
+
+    <li><input type="checkbox"><div class="step-body">
+      <h3>6. Revisar si imprimió la boleta térmica</h3>
+      <p>Confirmar si salió el comprobante de 80&nbsp;mm por la impresora, igual que con la
+      instalación normal. Si el mensaje del paso 5 decía "no confirmado" pero en el portal
+      de Facturacion.cl la boleta sí aparece emitida con folio, es exactamente el caso que
+      me interesa saber — avísamelo aunque parezca contradictorio.</p>
+    </div></li>
+
+    <li><input type="checkbox"><div class="step-body">
+      <h3>7. Qué traerme de vuelta</h3>
+      <p>Para darte el visto bueno de instalar esto en el PC de caja de verdad, necesito:</p>
+      <ul style="color:var(--muted);font-size:14px;margin:4px 0 0;padding-left:20px;">
+        <li>El mensaje exacto que mostró la pantalla al emitir (paso 5).</li>
+        <li>Si imprimió o no el comprobante térmico (paso 6).</li>
+        <li>El folio que quedó en el portal de Facturacion.cl para esa venta.</li>
+        <li>Cualquier cosa rara: una segunda ventana que se haya abierto sola, una demora
+        larga antes de responder, un error en pantalla.</li>
+      </ul>
     </div></li>
   </ol>
 </section>

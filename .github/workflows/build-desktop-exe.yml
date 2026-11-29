@@ -1,0 +1,36 @@
+name: Build desktop .exe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install runtime dependencies
+        working-directory: desktop
+        run: pip install -r requirements_windows.txt
+      - name: Install build dependencies
+        working-directory: desktop
+        run: pip install -r requirements-build.txt
+      - name: Build with PyInstaller
+        working-directory: desktop
+        run: pyinstaller romeral.spec --noconfirm
+      - name: Fail if PyInstaller could not find a runtime dependency
+        working-directory: desktop
+        shell: bash
+        run: |
+          if grep -qE "missing module named (zeep|keyring|fitz|PIL|numpy) -" build/romeral/warn-romeral.txt; then
+            echo "A runtime dependency failed to install and was left out of the bundle:"
+            grep -E "missing module named (zeep|keyring|fitz|PIL|numpy) -" build/romeral/warn-romeral.txt
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ROMERAL-windows-${{ github.sha }}
+          path: desktop/dist/ROMERAL
+          if-no-files-found: error
