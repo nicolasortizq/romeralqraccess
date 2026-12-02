@@ -2,7 +2,7 @@
 
 Documento maestro del proyecto. Reúne el contexto, las decisiones tomadas, el alcance por fases, el diseño propuesto y las preguntas abiertas. Es la referencia para trabajar desde este chat, desde un servidor o desde Claude Code en una terminal.
 
-Versión: 0.3 (29-11-2026)
+Versión: 0.4 (02-12-2026)
 Responsable: Nico (agencia)
 Cliente: Rodrigo, Valle del Romeral SpA (RUT 78.180.502-5)
 
@@ -26,17 +26,17 @@ Rodrigo es dueño de Framondi, cliente de la agencia en campañas de Google Ads 
 
 ### 1.3 Problema
 
-El computador que corría el software de venta de entradas se quemó. Rodrigo armó con ChatGPT una aplicación local en Python que registra las ventas en el acceso y emite boletas electrónicas a través de Facturacion.cl. La versión en uso es la v2.10.19 (copia en `mock/ROMERAL_v2_10_19/`). La v2.9.0 se conserva en `mock/ROMERAL_v2_9_0/` solo como referencia histórica.
+El computador que corría el software de venta de entradas se quemó. Rodrigo armó con ChatGPT una aplicación local en Python que registra las ventas en el acceso y emite boletas electrónicas a través de Facturacion.cl. La versión base es la v2.10.19 (copia en `mock/ROMERAL_v2_10_19/`); desde el 02-12-2026 `desktop/` incorpora hasta la v2.10.23 de Rodrigo (copia en `mock/ROMERAL_v2_10_23/`). La v2.9.0 se conserva en `mock/ROMERAL_v2_9_0/` solo como referencia histórica.
 
 En días de alta demanda entran más de 2.000 personas. El parque abrió la temporada el 21-11-2026 y está operando con esa aplicación.
 
-### 1.4 Qué hace hoy la aplicación de Rodrigo (v2.10.19)
+### 1.4 Qué hace hoy la aplicación de Rodrigo (v2.10.19, con las novedades hasta la v2.10.23)
 
 - Interfaz de escritorio en Tkinter, adaptada a la pantalla táctil Windows de 1024x768, y base SQLite local en `Documentos\ROMERAL_Datos`.
 - Dependencias: requests, zeep, keyring, PyMuPDF, Pillow, numpy y reportlab. La impresión en Windows usa SumatraPDF.
-- Modalidades: Entrada General y Piscina Temperada a precio fijo, y Cabañas y Camping con valor por persona ingresado a mano.
+- Modalidades: Entrada General y Piscina Temperada a precio fijo, y Cabañas, Camping y Grupos especiales (desde la v2.10.22) con valor por persona ingresado a mano.
 - Medios de pago: Efectivo, Webpay y Tarjeta.
-- Cierre de caja diario con clave de supervisor. Hay un solo cierre por fecha y se guarda una copia inmutable de las operaciones. No permite vender si quedan jornadas anteriores sin cerrar.
+- Cierre de caja diario. Desde el 02-12-2026, por decisión de operación, el cierre no pide la clave de supervisor; es temporal y la clave vuelve con los roles reales en la Fase 3. El historial de cierres sí sigue pidiéndola. Hay un solo cierre por fecha y se guarda una copia inmutable de las operaciones. No permite vender si quedan jornadas anteriores sin cerrar.
 - Auditoría de cambios de precio.
 - Emisión real y automática de boleta electrónica (DTE 39), activa desde la v2.10.14. La primera boleta real fue el folio 26193, el 21-11-2026. En cada venta:
   1. Guarda la venta.
@@ -414,3 +414,4 @@ La carpeta `desktop/` parte como copia de `mock/ROMERAL_v2_10_19/`. La copia en 
 | 23-11-2026 | 0.1 | Primera versión con contexto, decisiones y las tres fases |
 | 23-11-2026 | 0.2 | Versión base v2.10.19, VPS elegido, Fase 1 aprobada, OpenAPI, superpowers, plan de la semana 1 |
 | 29-11-2026 | 0.3 | Fase 1 desplegada en el VPS real (`acceso.vallederomeral.cl`) y validada de punta a punta con una compra real en modo de prueba de Webpay. Agregada la exclusión de fechas de temporada (`SeasonBlackoutDate`, ej. 1 de enero) y el correo rediseñado con marca propia. Pendiente: instalación en Windows con el lector físico (bloqueado por vacaciones de Rodrigo) antes del primer pedido real. Backlog de DKIM y correos de WooCommerce pospuesto a después de la Fase 2 (sección 11, ítems 15-16). |
+| 02-12-2026 | 0.4 | Integración en `desktop/` de las versiones v2.10.20 a v2.10.23 de Rodrigo: modalidad Grupos especiales, boleta con "N personas x valor", REGISTRAR VENTA arriba a la derecha y precarga de la impresora durante la emisión. Decisión de operación (temporal, vuelve en la Fase 3 con los roles): el cierre de caja no pide la clave de supervisor; el historial de cierres sí. Prueba en el PC del acceso: Parte 6 de la guía de prueba. |

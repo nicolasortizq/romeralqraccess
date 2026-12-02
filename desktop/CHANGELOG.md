@@ -4,6 +4,24 @@ Reconstruido a partir de las notas de versión que vivían como archivos `LEER_P
 
 Antecedente: la v1.18 (no cubierta aquí) agregó un historial de cierres de caja con clave de supervisor, sin tocar emisión tributaria.
 
+## [v2.10.23]
+Grupos especiales pasa a color amarillo con texto negro; al seleccionarlo se oscurece y muestra una marca de selección. Sin cambios en la lógica de ventas, emisión, impresión ni QR.
+
+Cambios de esta integración en el repositorio (no vienen de Rodrigo):
+- La boleta térmica dice "1 persona x" en singular cuando la cantidad es 1 (Rodrigo escribe "1 personas x").
+- La búsqueda de impresoras con PowerShell se ejecuta sin ventana de consola (`CREATE_NO_WINDOW`), para que no aparezca una ventana negra en el `.exe`.
+- La precarga de la impresora de la v2.10.20 leía la configuración desde el hilo secundario, y SQLite lo rechaza, por lo que en la versión de Rodrigo la optimización nunca llegaba a ejecutarse. Aquí la configuración se lee primero en el hilo principal.
+- Decisión del 2-12-2026 (Rodrigo y Nico), temporal: el cierre de caja no pide la clave de supervisor; el historial de cierres sí. La clave vuelve con los roles reales en la Fase 3.
+
+## [v2.10.22]
+Correcciones operativas. Nueva modalidad Grupos especiales, con tarifa unitaria libre y positiva que se reinicia tras cada venta, y reportes por servicio. Cabañas y Camping mantienen el ingreso de tarifa unitaria. La boleta térmica muestra cantidad x tarifa para los tres servicios, con "promedio aprox." si un registro antiguo no divide exacto. El cierre de caja deja de pedir clave, y se conservan la confirmación definitiva y el bloqueo por jornadas pendientes. El DTE oficial mantiene una sola unidad de servicio y el total; no cambia el protocolo SOAP.
+
+## [v2.10.21]
+REGISTRAR VENTA se mueve junto al Total a pagar, arriba a la derecha, lejos de la barra de tareas de Windows. Misma acción y validaciones; se conservan las optimizaciones de impresión de la v2.10.20.
+
+## [v2.10.20]
+Optimización conservadora de latencia: durante la emisión SOAP se prepara en paralelo la lista de impresoras de Windows y se verifica la ruta de SumatraPDF, para no esperar la enumeración con PowerShell al enviar a la cola. No cambia emisión, folios, reintentos, conciliación, cierre obligatorio, formato PDF417 ni la comprobación de la cola de impresión.
+
 ## [v2.10.19]
 Medición desglosada de la latencia de recuperación del PDF y nuevo reporte de las últimas 10 ventas. Sin cambios en emisión, folios, bloqueos de seguridad ni formato térmico.
 

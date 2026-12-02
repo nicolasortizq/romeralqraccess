@@ -66,13 +66,14 @@
 
 <section class="card">
   <p style="margin-top:0;color:var(--muted);">
-    Esta guía tiene cinco partes: una prueba <strong>limitada en Mac</strong> para que Nico
+    Esta guía tiene seis partes: una prueba <strong>limitada en Mac</strong> para que Nico
     valide el flujo rápido por su cuenta, la <strong>instalación completa en Windows</strong>
     para hacerlo con Rodrigo en el computador del acceso, una prueba aparte del
     <strong>instalador <code class="inline">.exe</code></strong> (Fase 2), sacar los
     <strong>archivos de tiempos</strong> que ya tiene guardados el PC del acceso (también
     Fase 2), y un <strong>checklist final</strong> agrupado por tema para no dejar nada sin
-    probar antes de ir a producción de verdad. Marca las casillas a medida que avanzas — se
+    probar antes de ir a producción de verdad. La Parte 6 es la prueba de la v2.10.23 en el
+    PC del acceso. Marca las casillas a medida que avanzas — se
     guardan en este navegador.
   </p>
 </section>
@@ -137,7 +138,7 @@ db = pathlib.Path.home() / "Documents" / "ROMERAL_Datos" / "romeral.sqlite3"
 conn = sqlite3.connect(db)
 valores = {
     "acceso_api_url": "https://acceso.vallederomeral.cl",
-    "acceso_terminal_key": "P2YV1805fl9dPfJpH8sTHOkMKQkXf1EcLDyJjOKtOjo",
+    "acceso_terminal_key": "PEGAR_AQUI_LA_CLAVE_DEL_TERMINAL",
     "acceso_terminal_nombre": "prueba-mac-nico",
     "acceso_terminal_operador": "nico",
 }
@@ -146,7 +147,7 @@ for k, v in valores.items():
 conn.commit()
 print("listo")</pre>
       <p>Y corre: <code class="inline">python3 configurar.py</code></p>
-      <div class="ok">Esta clave (<code>Prueba Mac Nico</code>) es exclusiva para esta
+      <div class="ok">La clave de la prueba (terminal <code>Prueba Mac Nico</code>) es exclusiva para esta
       prueba — no es la del acceso real, así que no hay riesgo de mezclar nada.</div>
     </div></li>
 
@@ -238,7 +239,7 @@ db = pathlib.Path.home() / "Documents" / "ROMERAL_Datos" / "romeral.sqlite3"
 conn = sqlite3.connect(db)
 valores = {
     "acceso_api_url": "https://acceso.vallederomeral.cl",
-    "acceso_terminal_key": "4IgF1EcRn0PuHU32ZmibqeIzWz3Tsqj2pmbgdNpxgvM",
+    "acceso_terminal_key": "PEGAR_AQUI_LA_CLAVE_DEL_TERMINAL",
     "acceso_terminal_nombre": "acceso-1",
     "acceso_terminal_operador": "rodrigo",
 }
@@ -247,7 +248,8 @@ for k, v in valores.items():
 conn.commit()
 print("listo")</pre>
       <p>Correr: <code class="inline">python configurar.py</code></p>
-      <div class="ok">Esta es la clave real del terminal "Acceso 1" — la que usará el
+      <div class="ok">Reemplaza el texto de ejemplo por la clave real del terminal "Acceso 1"
+      (Nico la entrega aparte, no está escrita en esta guía) — la que usará el
       acceso de verdad. Guárdala en algún lugar seguro además, por si hay que reinstalar.</div>
     </div></li>
 
@@ -511,7 +513,9 @@ romeral_tiempos_impresion.jsonl</div>
       día.</p>
     </div></li>
     <li><input type="checkbox"><div class="step-body">
-      <h3>Pide clave de supervisor para cerrar</h3>
+      <h3>El cierre ya no pide clave de supervisor</h3>
+      <p>Decisión del 2-12-2026, temporal: vuelve con los roles en la Fase 3. El historial
+      de cierres sí sigue pidiendo la clave.</p>
     </div></li>
     <li><input type="checkbox"><div class="step-body">
       <h3>No deja vender si queda un día anterior sin cerrar</h3>
@@ -553,6 +557,76 @@ romeral_tiempos_impresion.jsonl</div>
       todavía no se confirmó, es la pregunta abierta #14 de <code class="inline">docs/PROYECTO.md</code>.</p>
     </div></li>
   </ol>
+</section>
+
+<section class="card">
+  <span class="tag win">WINDOWS · PRUEBA DE LA v2.10.23</span>
+  <h2>Parte 6 — Prueba de la v2.10.23 en el PC del acceso (Nico y Rodrigo)</h2>
+
+  <div class="warn">
+    <strong>No abrir las dos versiones al mismo tiempo:</strong> comparten la base de datos.
+    Si algo falla, se vuelve a la carpeta anterior y se anota el problema.
+  </div>
+
+  <div class="group-title">Antes de empezar</div>
+  <ol class="steps" id="v6-antes-steps">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Respaldar <code class="inline">Documentos\ROMERAL_Datos</code> completo</h3>
+      <p>Copiar la carpeta entera con la fecha en el nombre.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Renombrar la carpeta del <code class="inline">.exe</code> actual</h3>
+      <p>Por ejemplo, <code class="inline">ROMERAL_2026-12-01</code>. Extraer el nuevo al lado. No se borra nada.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>Confirmar que las dos versiones no se abren a la vez</h3>
+      <p>Comparten la base de datos.</p>
+    </div></li>
+  </ol>
+
+  <div class="group-title">Pruebas</div>
+  <ol class="steps" id="v6-pruebas-steps">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Abre con título "v2.10.23"</h3>
+      <p>En la pantalla real (1024x768) se ven las cinco modalidades, REGISTRAR VENTA arriba a la derecha sin taparse con la barra de tareas, y el resumen del día.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Grupos especiales</h3>
+      <p>Amarillo con texto negro, más oscuro y con ✓ al tocarlo. Pide valor por persona; el total es personas x valor; tras una venta el valor se reinicia.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. Cabañas y Camping siguen pidiendo valor por persona</h3>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>4. Venta real de Grupos especiales</h3>
+      <p>Solo si llega un grupo de verdad y Nico lo autoriza: la boleta sale y dice "N personas x $valor". Si no hay grupo hoy, se prueba la primera vez que llegue uno, con Nico avisado. Puede quedar para después de fusionar.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>5. Venta normal de Entrada General</h3>
+      <p>Boleta e impresión como siempre. No aparece ninguna ventana negra al imprimir.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>6. Canje online de un QR</h3>
+      <p>Sigue funcionando (regresión).</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>7. Cierre de caja</h3>
+      <p>No pide clave, pide la confirmación "irreversible", y la línea Online sigue separada. El historial de cierres sí pide clave.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>8. Archivos de tiempos tras unas 10 ventas reales</h3>
+      <p>Traer los dos archivos de tiempos para compararlos con los del 2 de diciembre (ver Parte 4). Puede quedar para después de fusionar.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>9. La versión anterior sigue abriendo</h3>
+      <p>Desde su carpeta renombrada (cerrar antes la nueva).</p>
+    </div></li>
+  </ol>
+
+  <div class="warn">
+    <strong>Regla para fusionar:</strong> esta versión no se fusiona hasta que las casillas
+    1, 2, 3, 5, 6, 7 y 9 estén bien. La 4 y la 8 pueden quedar para después de fusionar.
+  </div>
 </section>
 
 </main>

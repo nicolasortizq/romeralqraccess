@@ -45,7 +45,7 @@ pytest desktop/ -v
 
 `legacy/` guarda el historial de versiones anteriores de esta aplicación, para consulta:
 
-- `legacy/release_notes/`: las notas de cada versión, desde la v1.18 hasta la v2.10.19 (los antiguos archivos `LEER_PRIMERO_*` y `LEEME*`).
+- `legacy/release_notes/`: las notas de cada versión, desde la v1.18 hasta la v2.10.23 (los antiguos archivos `LEER_PRIMERO_*` y `LEEME*`).
 - `legacy/scripts/`: lanzadores de diagnóstico y pruebas puntuales de versiones anteriores, que ya no funcionan (apuntan a archivos que no existen en esta copia).
 
 Nada de lo que hay en `legacy/` se debe ejecutar ni instalar.
