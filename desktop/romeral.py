@@ -1155,7 +1155,16 @@ class Romeral(tk.Tk):
    messagebox.showinfo('Canje de entrada',mensaje,parent=win)
    # Re-read the ticket so the screen reflects the real post-redeem state
    # (REDEEMED, folio pending/confirmed) instead of guessing it locally.
-   mostrar_ticket(estado['code'],_lookup_seguro(estado['code']))
+   ticket=_lookup_seguro(estado['code'])
+   if ticket is ventas_online.CONSULTA_FALLIDA:
+    # The redeem already went through; do not claim the check failed.
+    estado['ticket']=None;tarjeta.pack_forget()
+    banner_var.set('CANJE ENVIADO\nNo se pudo actualizar el estado en pantalla. Busca de nuevo el código para verlo.')
+    banner_label.configure(bg='#FFF0CF',fg='#744300')
+    habilitar_boton(False)
+    banner_label.pack(fill='x',pady=(0,16),before=boton_canjear)
+    return
+   mostrar_ticket(estado['code'],ticket)
 
   boton_canjear=self.boton_color(zona,'CANJEAR Y EMITIR BOLETA',canjear_click,'#AAB3BE',size=14,alto=66,fg='#E7EAEE')
   boton_canjear.pack(fill='x')
@@ -1172,11 +1181,18 @@ class Romeral(tk.Tk):
    except Exception as exc:
     messagebox.showwarning('Ventas online',
      ventas_online.mensaje_error_backend(exc),parent=win)
-    return None
+    return ventas_online.CONSULTA_FALLIDA
 
   def mostrar_ticket(code,ticket):
    estado['code']=code;estado['ticket']=ticket
    tarjeta.pack_forget()
+   if ticket is ventas_online.CONSULTA_FALLIDA:
+    estado['ticket']=None
+    banner_var.set('NO SE PUDO CONSULTAR\nLa entrada no se revisó. Lee el aviso e inténtalo de nuevo.')
+    banner_label.configure(bg='#FFF0CF',fg='#744300')
+    habilitar_boton(False)
+    banner_label.pack(fill='x',pady=(0,16),before=boton_canjear)
+    return
    if ticket is None:
     banner_var.set('CÓDIGO NO ENCONTRADO\nNo existe ninguna entrada con ese código. Revisa el escaneo.')
     banner_label.configure(bg='#FBE0E0',fg='#B42332')

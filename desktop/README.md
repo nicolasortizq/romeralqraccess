@@ -7,7 +7,7 @@ Aplicación de escritorio para la venta de entradas y el canje en el acceso de V
 1. Ejecuta `INSTALAR_WINDOWS.bat` una vez, para crear el entorno virtual e instalar las dependencias de `requirements_windows.txt`.
 2. Ejecuta `CONFIGURAR_IMPRESORA_WINDOWS.bat` para elegir la impresora térmica de 80 mm.
 3. Abre la aplicación con `Abrir_en_Windows.bat`.
-4. Si vas a dejar la venta online automática activa, usa `ACTIVAR_VENTAS_AUTOMATICAS_Windows.bat`.
+4. Para habilitar la emisión real de boletas en producción (solo con autorización de Nico), usa `ACTIVAR_VENTAS_AUTOMATICAS_Windows.bat`.
 
 ## Generar el `.exe` sin un PC Windows
 

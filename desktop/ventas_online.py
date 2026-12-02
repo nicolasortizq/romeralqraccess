@@ -35,6 +35,10 @@ class ConfiguracionAccesoFaltante(RuntimeError):
     """The server URL or the terminal key is not configured on this PC."""
 
 
+# Returned by the gate screen when a lookup failed; None means a real 404.
+CONSULTA_FALLIDA = object()
+
+
 def mensaje_error_backend(exc):
     """Plain-Spanish text for the cashier when a backend call fails."""
     if isinstance(exc, ConfiguracionAccesoFaltante):
@@ -44,6 +48,9 @@ def mensaje_error_backend(exc):
             and exc.response.status_code in (401, 403)):
         return ('El servidor rechazó la clave de este terminal. Puede estar '
                 'mal cargada o haber sido cambiada. Avisa a Nico.')
+    if isinstance(exc, requests.exceptions.SSLError):
+        return ('No se pudo verificar la conexión segura con el servidor de '
+                'entradas online. Avisa a Nico.')
     if isinstance(exc, (requests.ConnectionError, requests.Timeout)):
         return ('No hay conexión con el servidor de entradas online. Revisa '
                 'internet e inténtalo de nuevo.')

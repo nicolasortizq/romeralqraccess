@@ -152,3 +152,47 @@ def test_message_for_other_error_keeps_type_name():
 
 def test_config_error_is_still_a_runtime_error():
     assert issubclass(ConfiguracionAccesoFaltante, RuntimeError)
+
+
+def test_ssl_error_has_its_own_message(requests_mock):
+    requests_mock.get(f'{BASE_URL}/api/v1/tickets/VR1X',
+                      exc=requests.exceptions.SSLError)
+    with pytest.raises(requests.exceptions.SSLError) as info:
+        lookup_ticket('VR1X')
+    texto = mensaje_error_backend(info.value)
+    assert 'conexión segura' in texto
+    assert 'No hay conexión' not in texto
+
+
+def test_consulta_fallida_sentinel_is_unique_and_not_none():
+    import ventas_online
+    assert ventas_online.CONSULTA_FALLIDA is not None
+    assert ventas_online.CONSULTA_FALLIDA is ventas_online.CONSULTA_FALLIDA
+    assert ventas_online.CONSULTA_FALLIDA is not object()
+
+
+def cuerpo_funcion(nombre):
+    # romeral cannot be imported in tests, so read its source and extract the
+    # body of a function by indentation.
+    from pathlib import Path
+    lineas = (Path(__file__).resolve().parents[1] / 'romeral.py').read_text(encoding='utf-8').splitlines()
+    inicio = next(i for i, l in enumerate(lineas) if 'def ' + nombre in l)
+    sangria = len(lineas[inicio]) - len(lineas[inicio].lstrip())
+    cuerpo = []
+    for l in lineas[inicio + 1:]:
+        if l.strip() and len(l) - len(l.lstrip()) <= sangria:
+            break
+        cuerpo.append(l)
+    assert cuerpo
+    return '\n'.join(cuerpo)
+
+
+def test_lookup_seguro_returns_sentinel_not_none_on_error():
+    cuerpo = cuerpo_funcion('_lookup_seguro')
+    assert 'return ventas_online.CONSULTA_FALLIDA' in cuerpo
+    assert 'return None' not in cuerpo
+
+
+def test_failed_lookup_banners_exist_in_screen_code():
+    assert 'NO SE PUDO CONSULTAR' in cuerpo_funcion('mostrar_ticket')
+    assert 'CANJE ENVIADO' in cuerpo_funcion('canjear_click')
