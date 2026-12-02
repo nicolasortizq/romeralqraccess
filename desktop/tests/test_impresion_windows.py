@@ -137,6 +137,37 @@ def test_calentar_still_warms_printer_when_fitz_fails(monkeypatch):
     assert llamadas == ['POS-80']
 
 
+def test_calentar_imports_numpy_and_pil(monkeypatch):
+    import sys
+    # Stubs prove the imports run even where numpy/Pillow are not installed.
+    monkeypatch.setitem(sys.modules, 'numpy', SimpleNamespace())
+    monkeypatch.setitem(sys.modules, 'PIL', SimpleNamespace(Image=SimpleNamespace()))
+    monkeypatch.setitem(sys.modules, 'PIL.Image', SimpleNamespace())
+    llamadas = registrar_llamadas(monkeypatch)
+    impresion_windows.calentar_al_iniciar('POS-80', es_windows=True)
+    assert llamadas == ['POS-80']
+
+
+def test_calentar_continues_when_numpy_is_missing(monkeypatch):
+    import builtins
+    import sys
+    real_import = builtins.__import__
+    importados = []
+
+    def import_falla(nombre, *args, **kwargs):
+        importados.append(nombre)
+        if nombre == 'numpy':
+            raise ImportError('sin numpy')
+        return real_import(nombre, *args, **kwargs)
+    llamadas = registrar_llamadas(monkeypatch)
+    monkeypatch.setitem(sys.modules, 'fitz', SimpleNamespace())
+    monkeypatch.delitem(sys.modules, 'numpy', raising=False)
+    monkeypatch.setattr(builtins, '__import__', import_falla)
+    impresion_windows.calentar_al_iniciar('POS-80', es_windows=True)
+    assert llamadas == ['POS-80']
+    assert 'numpy' in importados and 'PIL' in importados
+
+
 def test_startup_warmup_reads_config_on_main_thread():
     # The nested function that runs in the warm-up thread must not call config().
     assert 'config(' not in cuerpo_funcion('calentar_cola')
@@ -156,7 +187,7 @@ def contador_powershell(monkeypatch, stdout):
 def test_printer_list_is_reused_for_hours(monkeypatch):
     llamadas = contador_powershell(monkeypatch, 'POS-80\n')
     reloj = {'t': 1000.0}
-    monkeypatch.setattr(impresion_windows.time, 'monotonic', lambda: reloj['t'])
+    monkeypatch.setattr(impresion_windows, 'time', SimpleNamespace(monotonic=lambda: reloj['t']))
     impresion_windows.impresoras_windows()
     reloj['t'] += 2 * 60 * 60
     assert impresion_windows.impresoras_windows() == ['POS-80']
@@ -209,3 +240,21 @@ def test_sumatra_failure_invalidates_printer_cache(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError):
         impresion_windows.enviar_pdf_windows(pdf, 'POS-80')
     assert impresion_windows._IMPRESORAS_CACHE['hasta'] == 0.0
+
+
+def test_enviar_pdf_does_not_retry_when_powershell_fails(monkeypatch, tmp_path):
+    pdf = tmp_path / 'boleta.pdf'
+    pdf.write_bytes(b'%PDF-1.4\n')
+    estado = {'ps': 0, 'sumatra': 0}
+
+    def run(args, *a, **kw):
+        if args and args[0] == 'powershell.exe':
+            estado['ps'] += 1
+            raise subprocess.TimeoutExpired(args, 12)
+        estado['sumatra'] += 1
+        return SimpleNamespace(stdout='', stderr='', returncode=0)
+    monkeypatch.setattr(subprocess, 'run', run)
+    monkeypatch.setattr(impresion_windows, '_sumatra', lambda: 'Sumatra.exe')
+    with pytest.raises(impresion_windows.ErrorListaImpresoras):
+        impresion_windows.enviar_pdf_windows(pdf, 'POS-80')
+    assert estado == {'ps': 1, 'sumatra': 0}

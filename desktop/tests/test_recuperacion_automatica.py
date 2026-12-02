@@ -27,7 +27,7 @@ def test_waits_before_first_query(pdf):
 
     result = ra.recuperar_con_espera(1, dormir=lambda s: calls.append(f'dormir {s}'), obtener=obtener)
     assert result == pdf
-    assert calls == ['dormir 1.0', 'obtener']
+    assert calls == [f'dormir {ra.ESPERA_INICIAL_SEGUNDOS}', 'obtener']
 
 
 def test_retry_schedule_after_first_failure_is_unchanged(pdf):
@@ -41,7 +41,7 @@ def test_retry_schedule_after_first_failure_is_unchanged(pdf):
         return item
 
     ra.recuperar_con_espera(1, dormir=sleeps.append, obtener=obtener)
-    assert sleeps == [1.0, 0.5]
+    assert sleeps == [ra.ESPERA_INICIAL_SEGUNDOS, 0.5]
 
 
 def test_non_transient_error_stops_without_more_queries():
@@ -54,7 +54,7 @@ def test_non_transient_error_stops_without_more_queries():
     with pytest.raises(RuntimeError):
         ra.recuperar_con_espera(1, dormir=sleeps.append, obtener=obtener)
     assert len(count) == 1
-    assert sleeps == [1.0]
+    assert sleeps == [ra.ESPERA_INICIAL_SEGUNDOS]
 
 
 def test_gives_up_after_all_attempts_with_same_message():
@@ -67,3 +67,7 @@ def test_gives_up_after_all_attempts_with_same_message():
     with pytest.raises(RuntimeError, match='NO registrar otra venta'):
         ra.recuperar_con_espera(1, dormir=lambda s: None, obtener=obtener)
     assert len(count) == len(ra.ESPERAS_SEGUNDOS) + 1
+
+
+def test_initial_wait_is_1_3_seconds():
+    assert ra.ESPERA_INICIAL_SEGUNDOS == 1.3

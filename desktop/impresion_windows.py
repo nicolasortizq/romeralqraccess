@@ -28,6 +28,10 @@ DURACION_CACHE_IMPRESORAS_SEGUNDOS = 12 * 60 * 60
 _IMPRESORAS_CACHE = {"nombres": None, "hasta": 0.0}
 _IMPRESORAS_LOCK = threading.Lock()
 
+class ErrorListaImpresoras(RuntimeError):
+    """PowerShell failed while listing printers; retrying would only wait again."""
+
+
 def impresoras_windows(forzar=False):
     # Evita lanzar PowerShell para cada boleta. Caché de la jornada; se refresca ante una impresora ausente.
     with _IMPRESORAS_LOCK:
@@ -40,9 +44,9 @@ def impresoras_windows(forzar=False):
         r = subprocess.run(comando, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=12,
                            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise RuntimeError('No se pudo consultar la lista de impresoras de Windows.') from exc
+        raise ErrorListaImpresoras('No se pudo consultar la lista de impresoras de Windows.') from exc
     if r.returncode:
-        raise RuntimeError('Windows no pudo enumerar impresoras: ' + (r.stderr or '').strip())
+        raise ErrorListaImpresoras('Windows no pudo enumerar impresoras: ' + (r.stderr or '').strip())
     nombres = [x.strip() for x in r.stdout.splitlines() if x.strip()]
     with _IMPRESORAS_LOCK:
         _IMPRESORAS_CACHE.update(nombres=nombres, hasta=time.monotonic()+DURACION_CACHE_IMPRESORAS_SEGUNDOS)
@@ -76,9 +80,9 @@ def preparar_impresora_en_paralelo(impresora=None):
 
 
 def calentar_al_iniciar(impresora=None, es_windows=None):
-    """Warm PyMuPDF and the printer lookup when the app opens; prints nothing.
+    """Warm PyMuPDF, numpy, Pillow and the printer lookup when the app opens; prints nothing.
 
-    Only imports fitz, never opens or creates a document: PyMuPDF is not safe
+    Only imports fitz, numpy and PIL.Image, never opens or creates a document: PyMuPDF is not safe
     for concurrent use and an early sale may be building its receipt on
     another thread. Errors are swallowed; real printing validates again.
     """
@@ -86,6 +90,15 @@ def calentar_al_iniciar(impresora=None, es_windows=None):
         es_windows = os.name == 'nt'
     try:
         import fitz  # noqa: F401
+    except Exception:  # noqa: S110, BLE001 - warm-up only
+        pass
+    # The first sale's receipt preparation imports these cold.
+    try:
+        import numpy  # noqa: F401
+    except Exception:  # noqa: S110, BLE001 - warm-up only
+        pass
+    try:
+        from PIL import Image  # noqa: F401
     except Exception:  # noqa: S110, BLE001 - warm-up only
         pass
     if es_windows:
@@ -102,6 +115,8 @@ def enviar_pdf_windows(ruta, impresora=None):
     inicio_preparacion = time.monotonic()
     try:
         destino = elegir_impresora(impresora)
+    except ErrorListaImpresoras:
+        raise
     except RuntimeError:
         # The cached list may predate a printer change; ask Windows once more before failing.
         destino = elegir_impresora(impresora, forzar=True)
