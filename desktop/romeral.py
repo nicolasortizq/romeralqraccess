@@ -1171,7 +1171,7 @@ class Romeral(tk.Tk):
     return ventas_online.lookup_ticket(code)
    except Exception as exc:
     messagebox.showwarning('Ventas online',
-     f'No se pudo consultar el backend: {type(exc).__name__}. Revisa la conexión e inténtalo de nuevo.',parent=win)
+     ventas_online.mensaje_error_backend(exc),parent=win)
     return None
 
   def mostrar_ticket(code,ticket):

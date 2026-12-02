@@ -5,10 +5,14 @@ No real network call happens here: every request goes through the
 `romeral.config()` in desktop/conftest.py returns.
 """
 import pytest
+import requests
 
+import conftest
 from ventas_online import (
+    ConfiguracionAccesoFaltante,
     TicketAlreadyRedeemedError,
     lookup_ticket,
+    mensaje_error_backend,
     redeem_ticket,
     report_invoice,
     search_tickets,
@@ -100,3 +104,51 @@ def test_report_invoice_sends_folio(requests_mock):
     report_invoice('VR1ABC', status='ISSUED', folio='26200')
     assert m.last_request.json() == {'status': 'ISSUED', 'folio': '26200'}
     assert m.last_request.headers['X-Terminal-Key'] == 'test-terminal-key'
+
+
+LOOKUP_URL = f'{BASE_URL}/api/v1/tickets/VR1ABC'
+
+
+def _lookup_error(requests_mock, **kwargs):
+    requests_mock.get(LOOKUP_URL, **kwargs)
+    with pytest.raises(requests.RequestException) as info:
+        lookup_ticket('VR1ABC')
+    return info.value
+
+
+def test_missing_terminal_key_raises_config_error(monkeypatch):
+    monkeypatch.setitem(conftest._FAKE_CONFIG, 'acceso_terminal_key', None)
+    with pytest.raises(ConfiguracionAccesoFaltante):
+        lookup_ticket('VR1ABC')
+
+
+def test_message_for_missing_config():
+    assert mensaje_error_backend(ConfiguracionAccesoFaltante('x')) == (
+        'Falta configurar el acceso a las entradas online (dirección del '
+        'servidor o clave del terminal). Avisa a Nico.')
+
+
+@pytest.mark.parametrize('status', [401, 403])
+def test_message_for_rejected_key(requests_mock, status):
+    exc = _lookup_error(requests_mock, status_code=status)
+    assert mensaje_error_backend(exc) == (
+        'El servidor rechazó la clave de este terminal. Puede estar mal '
+        'cargada o haber sido cambiada. Avisa a Nico.')
+
+
+@pytest.mark.parametrize('error', [requests.ConnectionError, requests.Timeout])
+def test_message_for_no_connection(requests_mock, error):
+    exc = _lookup_error(requests_mock, exc=error)
+    assert mensaje_error_backend(exc) == (
+        'No hay conexión con el servidor de entradas online. Revisa '
+        'internet e inténtalo de nuevo.')
+
+
+def test_message_for_other_error_keeps_type_name():
+    assert mensaje_error_backend(ValueError('x')) == (
+        'No se pudo consultar el servidor (ValueError). Inténtalo de nuevo; '
+        'si se repite, avisa a Nico.')
+
+
+def test_config_error_is_still_a_runtime_error():
+    assert issubclass(ConfiguracionAccesoFaltante, RuntimeError)

@@ -31,6 +31,26 @@ class TicketAlreadyRedeemedError(Exception):
     """
 
 
+class ConfiguracionAccesoFaltante(RuntimeError):
+    """The server URL or the terminal key is not configured on this PC."""
+
+
+def mensaje_error_backend(exc):
+    """Plain-Spanish text for the cashier when a backend call fails."""
+    if isinstance(exc, ConfiguracionAccesoFaltante):
+        return ('Falta configurar el acceso a las entradas online (dirección '
+                'del servidor o clave del terminal). Avisa a Nico.')
+    if (isinstance(exc, requests.HTTPError) and exc.response is not None
+            and exc.response.status_code in (401, 403)):
+        return ('El servidor rechazó la clave de este terminal. Puede estar '
+                'mal cargada o haber sido cambiada. Avisa a Nico.')
+    if isinstance(exc, (requests.ConnectionError, requests.Timeout)):
+        return ('No hay conexión con el servidor de entradas online. Revisa '
+                'internet e inténtalo de nuevo.')
+    return (f'No se pudo consultar el servidor ({type(exc).__name__}). '
+            'Inténtalo de nuevo; si se repite, avisa a Nico.')
+
+
 def _config(key):
     # Deferred import: see the module docstring. romeral.py runs as __main__
     # and imports this module, so importing it at module level re-executes it.
@@ -41,14 +61,14 @@ def _config(key):
 def _base_url():
     url = _config('acceso_api_url')
     if not url:
-        raise RuntimeError('Falta configurar acceso_api_url.')
+        raise ConfiguracionAccesoFaltante('Falta configurar acceso_api_url.')
     return url.rstrip('/')
 
 
 def _headers():
     terminal_key = _config('acceso_terminal_key')
     if not terminal_key:
-        raise RuntimeError('Falta configurar acceso_terminal_key.')
+        raise ConfiguracionAccesoFaltante('Falta configurar acceso_terminal_key.')
     return {'X-Terminal-Key': terminal_key}
 
 
