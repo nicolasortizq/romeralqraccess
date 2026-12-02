@@ -23,7 +23,7 @@ from registro_dte import crear_tabla as crear_control_emision, registrar_venta a
 from conciliacion_dte import preparar as preparar_conciliacion
 import ventas_online
 from canje_online import CanjeOnlineController
-from tipos_venta import TIPO_VENTA_ONLINE
+from tipos_venta import TIPO_VENTA_ONLINE, TIPOS_TARIFA_MANUAL
 from cierre_caja import calcular_resumen_cierre, rows_changed
 from datetime import datetime
 from pathlib import Path
@@ -58,7 +58,7 @@ def _comando_emision(venta_id, total):
 
 
 PAYMENTS = ('Efectivo', 'Webpay', 'Tarjeta')
-MANUALES = ('Cabañas', 'Camping')
+MANUALES = TIPOS_TARIFA_MANUAL
 def nombre_visible(tipo): return 'Cabañas' if tipo == 'Alojamiento' else tipo
 
 conn = sqlite3.connect(DB)
