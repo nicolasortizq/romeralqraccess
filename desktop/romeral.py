@@ -25,6 +25,7 @@ import ventas_online
 from canje_online import CanjeOnlineController
 from tipos_venta import TIPO_VENTA_ONLINE, TIPOS_TARIFA_MANUAL
 from cierre_caja import calcular_resumen_cierre, rows_changed
+from recursos import ruta_recurso
 from datetime import datetime
 from pathlib import Path
 import tkinter as tk
@@ -145,6 +146,10 @@ class Romeral(tk.Tk):
   else:
    self.geometry('1440x900'); self.minsize(1150,740)
   self.configure(bg='#edf3fa')
+  if os.name=='nt':
+   # Window and taskbar icon; a missing or bad file must never stop the gate.
+   try:self.iconbitmap(default=str(ruta_recurso('assets/romeral.ico')))
+   except (tk.TclError,OSError):pass
   self.precio = int(config('precio'))
   self.precio_temperada = int(config('precio_temperada'))
   self.cantidad = tk.StringVar(value='0')
