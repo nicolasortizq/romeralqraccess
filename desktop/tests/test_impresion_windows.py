@@ -58,3 +58,19 @@ def test_powershell_runs_without_console_window_on_windows(monkeypatch):
     monkeypatch.setattr(subprocess, 'run', fake_run(captured=captured))
     impresion_windows.impresoras_windows(forzar=True)
     assert captured['creationflags'] == 0x08000000
+
+
+def test_preparar_cola_thread_does_not_call_config():
+    # romeral cannot be imported in tests, so check the source: config() uses a
+    # sqlite connection bound to the main thread and must not run in the worker.
+    from pathlib import Path
+    lineas = (Path(__file__).resolve().parents[1] / 'romeral.py').read_text(encoding='utf-8').splitlines()
+    inicio = next(i for i, l in enumerate(lineas) if 'def preparar_cola' in l)
+    sangria = len(lineas[inicio]) - len(lineas[inicio].lstrip())
+    cuerpo = []
+    for l in lineas[inicio + 1:]:
+        if l.strip() and len(l) - len(l.lstrip()) <= sangria:
+            break
+        cuerpo.append(l)
+    assert cuerpo
+    assert 'config(' not in '\n'.join(cuerpo)

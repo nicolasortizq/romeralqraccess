@@ -818,13 +818,19 @@ class Romeral(tk.Tk):
   # Listing printers through PowerShell can take seconds. Warming it while
   # Facturacion.cl processes the DTE does not alter the emission.
   if os.name=='nt':
-   def preparar_cola():
-    try:
-     from impresion_windows import preparar_impresora_en_paralelo
-     preparar_impresora_en_paralelo(config('impresora_80mm') or None)
-    except Exception:
-     pass  # Real printing validates again and will surface any error.
-   threading.Thread(target=preparar_cola,daemon=True).start()
+   try:
+    # Read on the main thread: the sqlite connection behind config() is
+    # bound to it and would raise ProgrammingError in a worker thread.
+    impresora_preparar=config('impresora_80mm') or None
+    def preparar_cola(nombre):
+     try:
+      from impresion_windows import preparar_impresora_en_paralelo
+      preparar_impresora_en_paralelo(nombre)
+     except Exception:
+      pass  # Real printing validates again and will surface any error.
+    threading.Thread(target=preparar_cola,args=(impresora_preparar,),daemon=True).start()
+   except Exception:
+    pass  # The warm-up is optional; the emission must start regardless.
   self.estado.set(f'Venta {venta_id} guardada · emitiendo DTE 39; espera el resultado')
   def trabajo():
    inicio_soap=time.monotonic()
