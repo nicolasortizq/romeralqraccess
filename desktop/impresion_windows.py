@@ -75,6 +75,26 @@ def preparar_impresora_en_paralelo(impresora=None):
         pass
 
 
+def calentar_al_iniciar(impresora=None, es_windows=None):
+    """Warm PyMuPDF and the printer lookup when the app opens; prints nothing.
+
+    Only imports fitz, never opens or creates a document: PyMuPDF is not safe
+    for concurrent use and an early sale may be building its receipt on
+    another thread. Errors are swallowed; real printing validates again.
+    """
+    if es_windows is None:
+        es_windows = os.name == 'nt'
+    try:
+        import fitz  # noqa: F401
+    except Exception:  # noqa: S110, BLE001 - warm-up only
+        pass
+    if es_windows:
+        try:
+            preparar_impresora_en_paralelo(impresora)
+        except Exception:  # noqa: S110, BLE001 - warm-up only
+            pass
+
+
 def enviar_pdf_windows(ruta, impresora=None):
     archivo = Path(ruta).expanduser().resolve()
     if not archivo.is_file() or archivo.suffix.lower() != '.pdf' or archivo.read_bytes()[:5] != b'%PDF-':

@@ -60,12 +60,12 @@ def test_powershell_runs_without_console_window_on_windows(monkeypatch):
     assert captured['creationflags'] == 0x08000000
 
 
-def test_preparar_cola_thread_does_not_call_config():
-    # romeral cannot be imported in tests, so check the source: config() uses a
-    # sqlite connection bound to the main thread and must not run in the worker.
+def cuerpo_funcion(nombre):
+    # romeral cannot be imported in tests, so read its source and extract the
+    # body of a function by indentation.
     from pathlib import Path
     lineas = (Path(__file__).resolve().parents[1] / 'romeral.py').read_text(encoding='utf-8').splitlines()
-    inicio = next(i for i, l in enumerate(lineas) if 'def preparar_cola' in l)
+    inicio = next(i for i, l in enumerate(lineas) if 'def ' + nombre in l)
     sangria = len(lineas[inicio]) - len(lineas[inicio].lstrip())
     cuerpo = []
     for l in lineas[inicio + 1:]:
@@ -73,7 +73,74 @@ def test_preparar_cola_thread_does_not_call_config():
             break
         cuerpo.append(l)
     assert cuerpo
-    assert 'config(' not in '\n'.join(cuerpo)
+    return '\n'.join(cuerpo)
+
+
+def test_preparar_cola_thread_does_not_call_config():
+    # config() uses a sqlite connection bound to the main thread and must not
+    # run in the worker.
+    assert 'config(' not in cuerpo_funcion('preparar_cola')
+
+
+def registrar_llamadas(monkeypatch):
+    llamadas = []
+    monkeypatch.setattr(impresion_windows, 'preparar_impresora_en_paralelo', llamadas.append)
+    return llamadas
+
+
+def test_calentar_imports_fitz_and_warms_printer_on_windows(monkeypatch):
+    import sys
+    # fitz may not be installed on the dev machine; a stub proves the import runs.
+    monkeypatch.setitem(sys.modules, 'fitz', SimpleNamespace())
+    llamadas = registrar_llamadas(monkeypatch)
+    impresion_windows.calentar_al_iniciar('POS-80', es_windows=True)
+    assert llamadas == ['POS-80'] and 'fitz' in sys.modules
+
+
+def test_calentar_skips_printer_off_windows(monkeypatch):
+    llamadas = registrar_llamadas(monkeypatch)
+    impresion_windows.calentar_al_iniciar('POS-80', es_windows=False)
+    assert llamadas == []
+
+
+def test_calentar_swallows_any_error(monkeypatch):
+    import builtins
+    import sys
+    real_import = builtins.__import__
+
+    def import_falla(nombre, *args, **kwargs):
+        if nombre == 'fitz':
+            raise ImportError('sin fitz')
+        return real_import(nombre, *args, **kwargs)
+
+    def falla(impresora):
+        raise Exception('x')  # noqa: TRY002
+    monkeypatch.delitem(sys.modules, 'fitz', raising=False)
+    monkeypatch.setattr(builtins, '__import__', import_falla)
+    monkeypatch.setattr(impresion_windows, 'preparar_impresora_en_paralelo', falla)
+    impresion_windows.calentar_al_iniciar('POS-80', es_windows=True)
+
+
+def test_calentar_still_warms_printer_when_fitz_fails(monkeypatch):
+    import builtins
+    import sys
+    real_import = builtins.__import__
+
+    def import_falla(nombre, *args, **kwargs):
+        if nombre == 'fitz':
+            raise ImportError('sin fitz')
+        return real_import(nombre, *args, **kwargs)
+    llamadas = registrar_llamadas(monkeypatch)
+    monkeypatch.delitem(sys.modules, 'fitz', raising=False)
+    monkeypatch.setattr(builtins, '__import__', import_falla)
+    impresion_windows.calentar_al_iniciar('POS-80', es_windows=True)
+    assert llamadas == ['POS-80']
+
+
+def test_startup_warmup_reads_config_on_main_thread():
+    # The nested function that runs in the warm-up thread must not call config().
+    assert 'config(' not in cuerpo_funcion('calentar_cola')
+    assert 'calentar_al_iniciar' in cuerpo_funcion('calentar_cola')
 
 
 def contador_powershell(monkeypatch, stdout):

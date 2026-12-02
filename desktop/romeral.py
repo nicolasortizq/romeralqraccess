@@ -177,7 +177,18 @@ class Romeral(tk.Tk):
   self.bind('<Return>', self.accion_enter)
   self.bind('<KP_Enter>', self.accion_enter)
   self.bind('<Escape>', lambda e: self.limpiar())
-  self.crear_ui(); self.actualizar_total(); self.actualizar_resumen(); self.actualizar_reloj(); self.after(3000,self.actualizar_folios_background)
+  self.crear_ui(); self.actualizar_total(); self.actualizar_resumen(); self.actualizar_reloj(); self.after(3000,self.actualizar_folios_background); self.after(1500,self.calentar_impresion_inicial)
+
+ def calentar_impresion_inicial(self):
+  # Runs on the Tk thread so config() (main-thread sqlite connection) is read here, never in the worker.
+  # Best effort: a warm-up failure must never affect the app; printing validates again.
+  try:
+   nombre=config('impresora_80mm') or None
+   def calentar_cola(n):
+    from impresion_windows import calentar_al_iniciar
+    calentar_al_iniciar(n)
+   threading.Thread(target=calentar_cola,args=(nombre,),daemon=True).start()
+  except Exception: pass
 
  def boton(self, parent, texto, accion, bg='#ffffff', fg='#10294c', size=17, **kw):
   return tk.Button(parent, text=texto, command=accion, bg=bg, fg=fg, font=('Arial',size,'bold'),
