@@ -9,6 +9,10 @@ from recuperacion_pdf import recuperar, DATA
 # Pausas posteriores conservadoras para no saturar al proveedor.
 ESPERAS_SEGUNDOS = (0.5, 0.75, 1.5, 2, 3, 4, 5, 6, 8)
 
+# The immediate query failed 191 of 192 times in the gate timing logs and each
+# query costs about 0.8 s, so wait before the first one instead of wasting it.
+ESPERA_INICIAL_SEGUNDOS = 1.0
+
 
 def _log_tiempo(venta_id, intento, duracion, estado, pausa=0):
     """Solo telemetría de tiempos, sin URL, credenciales ni contenido tributario."""
@@ -26,6 +30,7 @@ def _log_tiempo(venta_id, intento, duracion, estado, pausa=0):
 def recuperar_con_espera(venta_id, notificar=None, dormir=time.sleep, obtener=recuperar):
     """Hasta diez consultas, con esperas progresivas. Nunca reintenta emisión."""
     ultimo_error = None
+    dormir(ESPERA_INICIAL_SEGUNDOS)
     for intento in range(len(ESPERAS_SEGUNDOS) + 1):
         inicio = time.monotonic()
         try:

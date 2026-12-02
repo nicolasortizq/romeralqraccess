@@ -14,6 +14,7 @@ Cambios de esta integración en el repositorio (no vienen de Rodrigo):
 - La lista de impresoras de Windows se conserva toda la jornada (antes 60 s) y se vuelve a pedir solo cuando la impresora configurada no aparece o SumatraPDF falla, para no esperar a PowerShell en cada venta.
 - Al abrir la app se precargan en segundo plano la búsqueda de impresoras y PyMuPDF (sin imprimir nada ni abrir documentos), para que la primera venta no espere.
 - Decisión del 2-12-2026 (Rodrigo y Nico), temporal: el cierre de caja no pide la clave de supervisor; el historial de cierres sí. La clave vuelve con los roles reales en la Fase 3. El encabezado de la ventana de cierre ya no dice "Supervisor".
+- La recuperación del PDF oficial espera 1 segundo antes de la primera consulta: en los registros de tiempos la consulta inmediata falló 191 de 192 veces y cada consulta cuesta cerca de 0,8 s.
 
 ## [v2.10.22]
 Correcciones operativas. Nueva modalidad Grupos especiales, con tarifa unitaria libre y positiva que se reinicia tras cada venta, y reportes por servicio. Cabañas y Camping mantienen el ingreso de tarifa unitaria. La boleta térmica muestra cantidad x tarifa para los tres servicios, con "promedio aprox." si un registro antiguo no divide exacto. El cierre de caja deja de pedir clave, y se conservan la confirmación definitiva y el bloqueo por jornadas pendientes. El DTE oficial mantiene una sola unidad de servicio y el total; no cambia el protocolo SOAP.
