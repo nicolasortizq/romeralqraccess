@@ -1,0 +1,7 @@
+ROMERAL v2.10.21 - Botón de registro en parte superior derecha
+
+Cambio de interfaz: REGISTRAR VENTA ahora se encuentra junto al Total a pagar, lejos de la barra de tareas de Windows. Conserva la misma acción y validaciones de la versión 2.10.20.
+
+Rendimiento: se conservan intactas las optimizaciones de impresión de v2.10.20. No se prometen tiempos adicionales sin mediciones en Windows.
+
+Instalación: respaldar primero la carpeta actual, cerrar ROMERAL y descomprimir esta versión en una carpeta nueva. Mantener la configuración y datos de producción existentes sin reemplazarlos con archivos de prueba. Probar diseño 1024x768, operación táctil y emisión/impresión solo con ventas reales autorizadas.

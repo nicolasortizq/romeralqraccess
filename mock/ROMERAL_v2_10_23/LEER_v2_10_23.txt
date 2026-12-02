@@ -1,0 +1,4 @@
+ROMERAL v2.10.23
+Grupos especiales: amarillo con texto negro; amarillo oscuro y marca de seleccion al activar.
+Sin cambios en logica de ventas, emision, impresion o QR.
+Sintaxis Python verificada; pendiente prueba visual en Windows.

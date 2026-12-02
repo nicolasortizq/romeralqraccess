@@ -1,0 +1,11 @@
+ROMERAL v2.10.20 · Optimización conservadora de latencia Windows
+
+CAMBIO:
+- Durante la emisión SOAP se prepara en paralelo la lista de impresoras Windows y se verifica la ruta de SumatraPDF. Así, el primer envío a cola puede evitar esperar la enumeración PowerShell después de recuperar el PDF.
+- No se alteran emisión, folios, reintentos, conciliación, cierre obligatorio, formato PDF417 ni comprobación de la cola de impresión.
+
+IMPORTANTE:
+- Esta mejora es una optimización de preparación, no una garantía de llegar a 6 segundos. Si la caché ya estaba activa, la mejora puede ser pequeña.
+- Las mediciones reales deben hacerse en el PC Windows con la impresora instalada; no se ha probado la impresión física aquí.
+- Mantener copia de v2.10.19. Comparar REPORTE_ULTIMAS_10_VENTAS_Windows.bat después de 10 ventas normales.
+- No repetir ventas ni emitir boletas de prueba en producción solo para medir.
