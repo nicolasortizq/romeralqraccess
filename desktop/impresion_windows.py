@@ -35,7 +35,8 @@ def impresoras_windows(forzar=False):
     comando = ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
                '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Printer | Select-Object -ExpandProperty Name']
     try:
-        r = subprocess.run(comando, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=12)
+        r = subprocess.run(comando, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=12,
+                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise RuntimeError('No se pudo consultar la lista de impresoras de Windows.') from exc
     if r.returncode:
@@ -57,6 +58,19 @@ def elegir_impresora(configurada=None):
     if len(candidatas) == 1:
         return candidatas[0]
     raise RuntimeError('Configura el nombre exacto de la impresora térmica en ROMERAL (impresora_80mm). Impresoras instaladas: ' + ', '.join(nombres))
+
+
+def preparar_impresora_en_paralelo(impresora=None):
+    """Warm the printer lookup while the DTE is being issued; prints nothing.
+
+    Errors are validated again at print time: this is only a latency
+    optimization and never confirms a hand-off to the spooler.
+    """
+    try:
+        elegir_impresora(impresora)
+        _sumatra()
+    except (RuntimeError, OSError):
+        pass
 
 
 def enviar_pdf_windows(ruta, impresora=None):

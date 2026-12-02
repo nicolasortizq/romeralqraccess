@@ -815,6 +815,16 @@ class Romeral(tk.Tk):
   self.emision_en_curso=True
   inicio_flujo=time.monotonic()
   registrar_tiempo(venta_id,'INICIO_EMISION')
+  # Listing printers through PowerShell can take seconds. Warming it while
+  # Facturacion.cl processes the DTE does not alter the emission.
+  if os.name=='nt':
+   def preparar_cola():
+    try:
+     from impresion_windows import preparar_impresora_en_paralelo
+     preparar_impresora_en_paralelo(config('impresora_80mm') or None)
+    except Exception:
+     pass  # Real printing validates again and will surface any error.
+   threading.Thread(target=preparar_cola,daemon=True).start()
   self.estado.set(f'Venta {venta_id} guardada · emitiendo DTE 39; espera el resultado')
   def trabajo():
    inicio_soap=time.monotonic()
