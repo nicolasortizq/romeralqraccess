@@ -39,6 +39,10 @@ exe = EXE(
     strip=False,
     upx=False,
     console=False,
+    # Full site logo (270x270, the only version available). Its text is
+    # unreadable at taskbar sizes; replace with a high-res emblem when we
+    # get one.
+    icon='assets/romeral.ico',
 )
 coll = COLLECT(
     exe,
