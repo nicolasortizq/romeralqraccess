@@ -1226,7 +1226,7 @@ class Romeral(tk.Tk):
   fecha=pendiente[0] if pendiente else datetime.now().date().isoformat()
   win=tk.Toplevel(self);win.title('ROMERAL | Cierre diario obligatorio');win.geometry('810x730');win.configure(bg='#f1f6fc')
   tk.Label(win,text='CIERRE DIARIO DE CAJA',bg='#f1f6fc',fg='#082e56',font=('Arial',21,'bold')).pack(pady=(16,5))
-  tk.Label(win,text=f'Jornada: {fecha} · Un cierre por fecha · Supervisor',bg='#f1f6fc',fg='#744300',font=('Arial',12,'bold')).pack(pady=(0,12))
+  tk.Label(win,text=f'Jornada: {fecha} · Un cierre por fecha',bg='#f1f6fc',fg='#744300',font=('Arial',12,'bold')).pack(pady=(0,12))
   info=tk.StringVar()
   tk.Label(win,textvariable=info,bg='white',fg='#10294c',justify='left',anchor='nw',font=('Arial',12),padx=20,pady=14).pack(fill='both',expand=True,padx=18,pady=8)
   fila=tk.Frame(win,bg='#f1f6fc');fila.pack(fill='x',padx=18,pady=6)

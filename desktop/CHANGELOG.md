@@ -11,7 +11,7 @@ Cambios de esta integración en el repositorio (no vienen de Rodrigo):
 - La boleta térmica dice "1 persona x" en singular cuando la cantidad es 1 (Rodrigo escribe "1 personas x").
 - La búsqueda de impresoras con PowerShell se ejecuta sin ventana de consola (`CREATE_NO_WINDOW`), para que no aparezca una ventana negra en el `.exe`.
 - La precarga de la impresora de la v2.10.20 leía la configuración desde el hilo secundario, y SQLite lo rechaza, por lo que en la versión de Rodrigo la optimización nunca llegaba a ejecutarse. Aquí la configuración se lee primero en el hilo principal.
-- Decisión del 2-12-2026 (Rodrigo y Nico), temporal: el cierre de caja no pide la clave de supervisor; el historial de cierres sí. La clave vuelve con los roles reales en la Fase 3.
+- Decisión del 2-12-2026 (Rodrigo y Nico), temporal: el cierre de caja no pide la clave de supervisor; el historial de cierres sí. La clave vuelve con los roles reales en la Fase 3. El encabezado de la ventana de cierre ya no dice "Supervisor".
 
 ## [v2.10.22]
 Correcciones operativas. Nueva modalidad Grupos especiales, con tarifa unitaria libre y positiva que se reinicia tras cada venta, y reportes por servicio. Cabañas y Camping mantienen el ingreso de tarifa unitaria. La boleta térmica muestra cantidad x tarifa para los tres servicios, con "promedio aprox." si un registro antiguo no divide exacto. El cierre de caja deja de pedir clave, y se conservan la confirmación definitiva y el bloqueo por jornadas pendientes. El DTE oficial mantiene una sola unidad de servicio y el total; no cambia el protocolo SOAP.
