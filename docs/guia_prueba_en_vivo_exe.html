@@ -44,6 +44,9 @@
   code{font-family:'Courier New',Courier,monospace;}
   code.inline{background:#F0F9FB;border:1px solid #BEE6F0;border-radius:4px;padding:1px 6px;font-size:13px;
     word-break:break-all;}
+  pre{background:#F0F9FB;border:1px solid #BEE6F0;border-radius:6px;padding:12px 14px;
+    overflow-x:auto;font-size:13px;color:var(--navy);margin:6px 0;font-family:'Courier New',Courier,monospace;}
+  .tag.nico{background:#7C3AED;}
   footer{text-align:center;color:var(--muted);font-size:12px;padding:20px;}
   h3{margin:0;font-size:15px;color:var(--navy);}
 </style>
@@ -83,6 +86,182 @@
         después se revisa.</li>
     </ul>
   </div>
+</section>
+
+<section class="card">
+  <span class="tag nico">SOLO NICO · UNA VEZ</span>
+  <h2>Parte 0 — Dejar el PC listo desde cero</h2>
+  <p style="color:var(--muted);">
+    Todo lo que necesita el PC del acceso para que el <code class="inline">.exe</code> funcione:
+    Python y Git (solo para configurar y para tener el código a mano), la impresora, las
+    credenciales de Facturacion.cl y la clave del acceso. Se hace una vez. Rodrigo después
+    solo usa el <code class="inline">.exe</code>.
+  </p>
+  <div class="danger">
+    <ul style="margin:0;padding-left:20px;">
+      <li>Hacer todo con la <strong>misma cuenta de Windows</strong> con la que Rodrigo usa la caja.
+        Las credenciales de Facturacion.cl se guardan en el administrador de credenciales de esa
+        cuenta, y la base de datos en sus Documentos. Con otra cuenta, el .exe no las ve.</li>
+      <li>Si el PC ya tiene <code class="inline">Documentos\ROMERAL_Datos</code>, no se borra nunca. Ahí
+        están las ventas, folios y cierres reales. Los pasos de abajo la reutilizan.</li>
+      <li>Ninguna clave se escribe en un archivo del repositorio. El script del paso 8 las pide
+        por pantalla.</li>
+    </ul>
+  </div>
+  <ol class="steps" id="z-cero">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Respaldo, si ya hay datos</h3>
+      <p>Si existe <code class="inline">Documentos\ROMERAL_Datos</code>, copiarla completa al lado con la
+      fecha en el nombre (<code class="inline">ROMERAL_Datos_respaldo_AAAA-MM-DD</code>). Cerrar antes
+      cualquier ROMERAL abierto.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Instalar Python 3.12</h3>
+      <p>Desde <code class="inline">python.org/downloads/windows</code>, el instalador de Windows 64 bits de
+      la última 3.12. En la primera pantalla marcar <strong>"Add python.exe to PATH"</strong> y
+      dejar marcado el "py launcher". Después, en una consola nueva (cmd):</p>
+      <pre>py -3.12 --version</pre>
+      <p>Tiene que decir <code class="inline">Python 3.12.x</code>.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. Instalar Git</h3>
+      <p>Desde <code class="inline">git-scm.com/download/win</code>, con las opciones por defecto. En una
+      consola nueva:</p>
+      <pre>git --version</pre>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>4. Clonar el repositorio</h3>
+      <pre>mkdir C:\ROMERAL
+cd C:\ROMERAL
+git clone https://github.com/nicolasortizq/romeralqraccess.git repo
+cd repo
+git checkout fase2-v2-10-23</pre>
+      <p>Mientras la versión no esté fusionada se usa la rama <code class="inline">fase2-v2-10-23</code>.
+      Después de fusionar, <code class="inline">git checkout main</code>. Para actualizar más adelante:
+      <code class="inline">git pull</code>.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>5. Entorno de Python y dependencias</h3>
+      <pre>cd C:\ROMERAL\repo\desktop
+INSTALAR_WINDOWS.bat</pre>
+      <p>Crea <code class="inline">.venv</code>, instala todo y al final dice "Dependencias verificadas".
+      Si dice que falta <code class="inline">py</code>, revisar el paso 2.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>6. Impresora térmica y SumatraPDF</h3>
+      <ul>
+        <li>Instalar el controlador de la impresora de 80 mm (POS-80 / 3nstar) e imprimir una página
+          de prueba de Windows.</li>
+        <li>Instalar SumatraPDF desde <code class="inline">sumatrapdfreader.org</code>, instalación normal (queda
+          en Archivos de programa). ROMERAL lo busca ahí solo.</li>
+      </ul>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>7. Abrir ROMERAL una vez desde el código</h3>
+      <pre>cd C:\ROMERAL\repo\desktop
+.venv\Scripts\python romeral.py</pre>
+      <p>Esto crea (o actualiza) la base de datos en <code class="inline">Documentos\ROMERAL_Datos</code>.
+      Si es un PC nuevo, revisar que abra y cerrarla. No vender nada.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>8. Script de configuración del puesto</h3>
+      <p>Crear el archivo <code class="inline">C:\ROMERAL\configurar_puesto.py</code> (fuera del repo, así
+      Git nunca lo ve) con este contenido:</p>
+<pre>import getpass, json, os, sqlite3, subprocess
+from pathlib import Path
+
+import keyring
+
+DATA = Path.home() / "Documents" / "ROMERAL_Datos"
+DB = DATA / "romeral.sqlite3"
+CFG = DATA / "facturacion_produccion.json"
+if not DB.is_file():
+    raise SystemExit("Falta la base de datos: abre ROMERAL una vez (paso 7).")
+
+conn = sqlite3.connect(DB)
+def guardar(clave, valor):
+    conn.execute("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)", (clave, valor))
+
+print("\n1) ACCESO (entradas online)")
+key = getpass.getpass("Clave del terminal Acceso 1 (Enter = no cambiar): ").strip()
+if key:
+    guardar("acceso_api_url", "https://acceso.vallederomeral.cl")
+    guardar("acceso_terminal_key", key)
+    guardar("acceso_terminal_nombre", "acceso-1")
+    guardar("acceso_terminal_operador", "rodrigo")
+
+print("\n2) IMPRESORA TERMICA")
+salida = subprocess.run(["powershell", "-NoProfile", "-Command",
+                         "Get-Printer | Select-Object -ExpandProperty Name"],
+                        capture_output=True, text=True).stdout
+nombres = [n.strip() for n in salida.splitlines() if n.strip()]
+for i, n in enumerate(nombres, 1):
+    print(f"  {i}. {n}")
+eleccion = input("Numero de la impresora de 80 mm (Enter = no cambiar): ").strip()
+if eleccion:
+    guardar("impresora_80mm", nombres[int(eleccion) - 1])
+conn.commit()
+conn.close()
+
+print("\n3) FACTURACION.CL PRODUCCION")
+datos = json.loads(CFG.read_text(encoding="utf-8")) if CFG.exists() else {}
+print("   Hoy hay:", "SI" if datos.get("usuario") else "NO",
+      "| emision_habilitada =", datos.get("emision_habilitada", False))
+if input("Cargar o cambiar credenciales? (si/no): ").strip().lower() == "si":
+    datos["ambiente"] = "produccion"
+    datos["rut"] = input("RUT de la empresa, igual que en Facturacion.cl: ").strip()
+    datos["usuario"] = input("Usuario: ").strip()
+    datos["puerto"] = input("Puerto (Enter = 0): ").strip() or "0"
+    keyring.set_password("ROMERAL_FACTURACION_PRODUCCION", "clave",
+                         getpass.getpass("Clave (no se muestra): "))
+    datos.setdefault("emision_habilitada", False)
+
+print("\n4) EMISION AUTOMATICA DE BOLETAS REALES")
+if input("Escribe ACTIVAR para habilitarla (Enter = no cambiar): ").strip() == "ACTIVAR":
+    datos["emision_habilitada"] = True
+if datos:
+    DATA.mkdir(parents=True, exist_ok=True)
+    tmp = CFG.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(datos, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, CFG)
+print("\nListo. No se emitio ninguna boleta.")</pre>
+      <p>Correrlo con el Python del repo:</p>
+      <pre>cd C:\ROMERAL\repo\desktop
+.venv\Scripts\python C:\ROMERAL\configurar_puesto.py</pre>
+      <p>Si el PC ya tenía todo configurado, en cada pregunta basta con Enter (o "no") y solo se
+      carga lo que falte. La clave del terminal la tiene Nico; si no la tienes a mano, se genera
+      una nueva en el servidor. Las credenciales de producción son las del portal de
+      Facturacion.cl.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>9. Conseguir el .exe</h3>
+      <p>Opción recomendada: el zip construido en GitHub (el mismo que ya se revisó), desde el Mac
+      de Nico (<code class="inline">dev/valleromeral/builds/ROMERAL_v2.10.23.zip</code>) o desde GitHub,
+      pestaña Actions, último run verde de "Build desktop .exe" (hay que entrar con la cuenta de
+      GitHub). Extraerlo en <code class="inline">C:\ROMERAL\v2.10.23</code>.</p>
+      <p>Alternativa sin el zip, construirlo en el mismo PC:</p>
+      <pre>cd C:\ROMERAL\repo\desktop
+.venv\Scripts\pip install -r requirements-build.txt
+.venv\Scripts\pyinstaller romeral.spec --noconfirm</pre>
+      <p>Queda en <code class="inline">desktop\dist\ROMERAL</code>. Copiar esa carpeta completa a
+      <code class="inline">C:\ROMERAL\v2.10.23</code>.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>10. Comprobar la configuración con el .exe, sin emitir</h3>
+      <ul>
+        <li>Abrir <code class="inline">C:\ROMERAL\v2.10.23\ROMERAL.exe</code> (pasar la advertencia de Windows).</li>
+        <li>"Opciones" → "Facturación" → "COMPROBAR CONFIGURACIÓN LOCAL": tiene que decir
+          "Configuración de PRODUCCIÓN localizada: SÍ".</li>
+        <li>"Folios" → "CONSULTAR AHORA · SOLO LECTURA": si responde con el saldo de folios, las
+          credenciales de Facturacion.cl están bien. No emite nada.</li>
+        <li>"Ventas QR" → escanear el QR del pedido #10242: tiene que decir "YA CANJEADA". Eso
+          comprueba la clave del acceso.</li>
+        <li>La primera vez que algo pida clave de supervisor, la app pide crearla. Rodrigo elige la suya.</li>
+        <li>Revisar los precios de Entrada General y Piscina Temperada ("Cambiar", con clave de supervisor).</li>
+      </ul>
+      <p>Cerrar el .exe. Desde aquí se sigue con la Parte B, paso 4 (accesos directos).</p>
+    </div></li>
+  </ol>
 </section>
 
 <section class="card">
