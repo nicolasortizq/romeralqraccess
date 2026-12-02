@@ -384,6 +384,9 @@ print("\nListo. No se emitio ninguna boleta.")</pre>
         <li>Sale la boleta impresa, como siempre.</li>
         <li>No aparece ninguna ventana negra al imprimir.</li>
         <li>Anotar el número de venta, el folio y cuántos segundos tardó, más o menos.</li>
+        <li>Esta es la venta que más importa medir: antes, la primera boleta después de abrir la
+          app tardaba 13 a 16 segundos y las demás unos 7,5. Con esta versión debería estar cerca de
+          las demás. Anotar también a qué hora se abrió la app.</li>
       </ul>
     </div></li>
     <li><input type="checkbox"><div class="step-body">
@@ -442,6 +445,14 @@ print("\nListo. No se emitio ninguna boleta.")</pre>
       <code class="inline">romeral_diagnostico_etapas.jsonl</code> y
       <code class="inline">romeral_tiempos_impresion.jsonl</code> y mandárselos a Nico. Sirven para
       comparar con los de antes y ver si la impresión quedó más rápida.</p>
+      <ul>
+        <li>Copiarlos tal cual, sin abrirlos ni editarlos. Guardan también los días anteriores; Nico
+          separa las ventas nuevas por fecha.</li>
+        <li>Sirven aunque haya pocas ventas, pero con 10 o más la comparación es más confiable.</li>
+        <li>Lo que Nico va a mirar: el tiempo total de cada venta (antes la mitad estaba sobre 7,7 s),
+          la primera venta después de abrir la app (antes 13 a 16 s) y cuánto tarda en llegar el PDF
+          de Facturacion.cl.</li>
+      </ul>
     </div></li>
     <li><input type="checkbox"><div class="step-body">
       <h3>2. Notas del día</h3>
