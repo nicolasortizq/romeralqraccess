@@ -136,7 +136,7 @@ def validar_clave(clave,guardada):
 class Romeral(tk.Tk):
  def __init__(self):
   super().__init__()
-  self.title('ROMERAL v2.10.19 | Windows táctil 1024x768')
+  self.title('ROMERAL v2.10.23 | Windows táctil 1024x768')
   self.update_idletasks()
   self.modo_compacto = self.winfo_screenwidth() <= 1100 or self.winfo_screenheight() <= 800
   if self.modo_compacto:
@@ -357,11 +357,11 @@ class Romeral(tk.Tk):
   tk.Label(left,text='Selecciona una modalidad',bg=WHITE,fg='#70839A',font=('Arial',10)).pack(anchor='w',pady=(0,8))
   modos=tk.Frame(left,bg=WHITE);modos.pack(fill='x',pady=(2,12))
   self.botones_tipo={}
-  self.colores_tipo={'Entrada General':'#23815B','Cabañas':'#C17B31','Piscina Temperada':'#2873AC','Camping':'#7555A0'}
-  for fila in (('Entrada General','Piscina Temperada'),('Cabañas','Camping')):
+  self.colores_tipo={'Entrada General':'#23815B','Cabañas':'#C17B31','Piscina Temperada':'#2873AC','Camping':'#7555A0','Grupos especiales':'#FACC15'}
+  for fila in (('Entrada General','Piscina Temperada'),('Cabañas','Camping'),('Grupos especiales',)):
    linea=tk.Frame(modos,bg=WHITE);linea.pack(fill='x',pady=3)
    for nombre in fila:
-    b=self.boton_color(linea,nombre,lambda t=nombre:self.cambiar_tipo(t),self.colores_tipo[nombre],size=11,alto=64)
+    b=self.boton_color(linea,nombre,lambda t=nombre:self.cambiar_tipo(t),self.colores_tipo[nombre],size=11,alto=64,fg='black' if nombre=='Grupos especiales' else 'white')
     b.pack(side='left',fill='x',expand=True,padx=3)
     self.botones_tipo[nombre]=b
   self.tipo_label=tk.Label(left,text='Entrada General',bg=WHITE,fg=INK,font=('Arial',16,'bold'))
@@ -423,7 +423,7 @@ class Romeral(tk.Tk):
   head=tk.Frame(self,bg=NAVY);head.pack(fill='x')
   top=tk.Frame(head,bg=NAVY);top.pack(fill='x',padx=12,pady=(5,3))
   tk.Label(top,text='ROMERAL',bg=NAVY,fg=WHITE,font=('Arial',19,'bold')).pack(side='left')
-  tk.Label(top,text='v2.10.19 · WINDOWS TÁCTIL',bg=NAVY,fg='#BED1E4',font=('Arial',9,'bold')).pack(side='left',padx=12)
+  tk.Label(top,text='v2.10.23 · WINDOWS TÁCTIL',bg=NAVY,fg='#BED1E4',font=('Arial',9,'bold')).pack(side='left',padx=12)
   tk.Label(top,textvariable=self.reloj,bg=NAVY,fg=WHITE,font=('Arial',10,'bold')).pack(side='right')
   nav=tk.Frame(head,bg=NAVY);nav.pack(fill='x',padx=10,pady=(0,6))
   fol=tk.Frame(nav,bg='#1B4264',padx=8,pady=3);fol.pack(side='left',fill='both',expand=True,padx=(0,5))
@@ -448,11 +448,11 @@ class Romeral(tk.Tk):
   modos=tk.Frame(left,bg=WHITE);modos.pack(fill='x',pady=(4,5))
   modos.grid_columnconfigure(0,weight=1,uniform='modos');modos.grid_columnconfigure(1,weight=1,uniform='modos')
   self.botones_tipo={}
-  self.colores_tipo={'Entrada General':'#23815B','Cabañas':'#C17B31','Piscina Temperada':'#2873AC','Camping':'#7555A0'}
-  for r,fila in enumerate((('Entrada General','Piscina Temperada'),('Cabañas','Camping'))):
+  self.colores_tipo={'Entrada General':'#23815B','Cabañas':'#C17B31','Piscina Temperada':'#2873AC','Camping':'#7555A0','Grupos especiales':'#FACC15'}
+  for r,fila in enumerate((('Entrada General','Piscina Temperada'),('Cabañas','Camping'),('Grupos especiales',))):
    for c,nombre in enumerate(fila):
-    b=self.boton_color(modos,nombre,lambda t=nombre:self.cambiar_tipo(t),self.colores_tipo[nombre],size=10,alto=43)
-    b.grid(row=r,column=c,sticky='ew',padx=3,pady=2)
+    b=self.boton_color(modos,nombre,lambda t=nombre:self.cambiar_tipo(t),self.colores_tipo[nombre],size=10,alto=36,fg='black' if nombre=='Grupos especiales' else 'white')
+    b.grid(row=r,column=c,columnspan=2 if len(fila)==1 else 1,sticky='ew',padx=3,pady=2)
     self.botones_tipo[nombre]=b
   details=tk.Frame(left,bg=WHITE);details.pack(fill='x')
   self.tipo_label=tk.Label(details,text='Entrada General',bg=WHITE,fg=INK,font=('Arial',13,'bold'));self.tipo_label.pack(side='left')
@@ -477,8 +477,19 @@ class Romeral(tk.Tk):
     pad.grid_columnconfigure(c,weight=1)
     b=self.boton_color(pad,key,lambda k=key:self.tecla(k),'#F7DDE0' if key=='C' else '#E8F0F9',size=16,alto=39,fg='#A52835' if key=='C' else INK)
     b.grid(row=r,column=c,sticky='nsew',padx=3,pady=2)
-  tk.Label(mid,text='Total a pagar',bg=WHITE,fg=INK,font=('Arial',16,'bold')).pack(anchor='w')
-  tk.Label(mid,textvariable=self.total,bg='#E8F2FF',fg='#06499A',font=('Arial',27,'bold'),height=2).pack(fill='x',pady=(5,7))
+  # Register button sits top-right, away from the Windows taskbar; sale logic is unchanged.
+  cobro=tk.Frame(mid,bg=WHITE)
+  cobro.pack(fill='x',pady=(0,7))
+  cobro.grid_columnconfigure(0,weight=6,uniform='cobro')
+  cobro.grid_columnconfigure(1,weight=4,uniform='cobro')
+  total_col=tk.Frame(cobro,bg=WHITE)
+  total_col.grid(row=0,column=0,sticky='nsew',padx=(0,5))
+  tk.Label(total_col,text='Total a pagar',bg=WHITE,fg=INK,font=('Arial',16,'bold')).pack(anchor='w')
+  tk.Label(total_col,textvariable=self.total,bg='#E8F2FF',fg='#06499A',font=('Arial',27,'bold'),height=2).pack(fill='both',expand=True,pady=(5,0))
+  self.enter_frame=tk.Frame(cobro,bg=WHITE)
+  self.enter_frame.grid(row=0,column=1,sticky='nsew',padx=(5,0))
+  self.enter_label=self.boton_color(self.enter_frame,'REGISTRAR\nVENTA',self.registrar,'#D9781F',size=12,alto=100)
+  self.enter_label.pack(fill='both',expand=True)
   tk.Label(mid,text='Medio de pago',bg=WHITE,fg=INK,font=('Arial',13,'bold')).pack(anchor='w',pady=(0,3))
   colors={'Efectivo':('#23815B','#E8F5EE'),'Webpay':('#2873AC','#EAF2FF'),'Tarjeta':('#7555A0','#F2ECFA')}
   self.payment_colors=colors
@@ -488,10 +499,6 @@ class Romeral(tk.Tk):
    canvas.pack(fill='both',expand=True);self.payment_widgets[m]=(frame,canvas)
   self.pago_confirmado=tk.StringVar(value='SELECCIONA UN MEDIO DE PAGO')
   tk.Label(mid,textvariable=self.pago_confirmado,bg=WHITE,fg=INK,font=('Arial',9,'bold')).pack(fill='x',pady=3)
-  self.enter_frame=tk.Frame(mid,bg=WHITE)
-  self.enter_frame.pack(side='bottom',fill='x',pady=(4,1))
-  self.enter_label=self.boton_color(self.enter_frame,'REGISTRAR VENTA',self.registrar,'#D9781F',size=14,alto=60)
-  self.enter_label.pack(fill='x')
   summary=tk.Frame(mid,bg='#F1F6FC',padx=8,pady=4);summary.pack(fill='both',expand=True,pady=(4,2))
   tk.Label(summary,text='Resumen del día',bg='#F1F6FC',fg=INK,font=('Arial',11,'bold')).pack(anchor='w')
   self.resumen_label=tk.Label(summary,textvariable=self.resumen,bg='#F1F6FC',fg=INK,justify='left',anchor='nw',font=('Arial',9))
@@ -607,7 +614,7 @@ class Romeral(tk.Tk):
   self.price_label.configure(text='Valor por persona' if alojamiento else pesos(valor),font=('Arial',13 if alojamiento else 18,'bold') if self.modo_compacto else ('Arial',17 if alojamiento else 23,'bold'))
   if alojamiento:
    self.boton_cambiar.configure(cursor='arrow')
-   # Cabañas y Camping: cantidad de personas y monto TOTAL manual.
+   # Modalidades libres: cantidad de personas y valor UNITARIO manual.
    self.ayuda_alojamiento.configure(text=f'Valor por persona de {tipo} (CLP)')
    self.ayuda_alojamiento.pack(fill='x',pady=(2,3),after=self.campo_cantidad)
    self.campo_alojamiento.pack(fill='x',pady=(0,8),after=self.ayuda_alojamiento)
@@ -617,7 +624,7 @@ class Romeral(tk.Tk):
    self.boton_cambiar.configure(cursor='hand2')
   for nombre,canvas in self.botones_tipo.items():
    selected=nombre==tipo
-   canvas._romeral_color='#C62828' if selected else self.colores_tipo[nombre]
+   canvas._romeral_color=('#EAB308' if selected else '#FACC15') if nombre=='Grupos especiales' else ('#C62828' if selected else self.colores_tipo[nombre])
    canvas._romeral_texto=('✓  ' if selected else '')+nombre
    canvas.redibujar()
   self.campo_cantidad.focus_set()
