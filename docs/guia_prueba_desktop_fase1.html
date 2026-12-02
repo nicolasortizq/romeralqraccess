@@ -65,6 +65,14 @@
 <main>
 
 <section class="card">
+  <div class="warn">
+    <strong>Guía histórica:</strong> esta guía es el registro de las pruebas de noviembre y
+    diciembre. Para instalar y probar el <code class="inline">.exe</code> ahora se usa
+    <code class="inline">docs/guia_prueba_en_vivo_exe.html</code>.
+  </div>
+</section>
+
+<section class="card">
   <p style="margin-top:0;color:var(--muted);">
     Esta guía tiene seis partes: una prueba <strong>limitada en Mac</strong> para que Nico
     valide el flujo rápido por su cuenta, la <strong>instalación completa en Windows</strong>
@@ -292,9 +300,18 @@ print("listo")</pre>
   <div class="warn">
     <strong>Qué es esto:</strong> la Fase 2 agregó la posibilidad de generar un instalador
     <code class="inline">ROMERAL.exe</code> sin necesitar Python instalado en el PC de caja.
-    Esta parte es la prueba real pendiente: nadie lo ha ejecutado todavía en Windows. No
-    reemplaza la Parte 2 — es una prueba aparte, en una carpeta distinta, sin tocar la
-    instalación que ya está funcionando.
+    El <code class="inline">.exe</code> se probó en el PC real del acceso el 1 de diciembre de
+    2026: se abrió, se escaneó un QR, se canjeó y se emitió e imprimió una boleta real. No
+    reemplaza la Parte 2 — se instala en su propia carpeta, pero usa los mismos datos que la
+    instalación normal.
+  </div>
+
+  <div class="warn">
+    <strong>Antes de abrir el .exe:</strong> la configuración del acceso
+    (<code class="inline">acceso_api_url</code> y <code class="inline">acceso_terminal_key</code>)
+    tiene que estar cargada ya, con el paso 6 de la Parte 2 o con la "Parte 0 — Dejar el PC
+    listo desde cero" de <code class="inline">docs/guia_prueba_en_vivo_exe.html</code>. Si no,
+    escanear un QR falla.
   </div>
 
   <div class="danger">
@@ -303,7 +320,7 @@ print("listo")</pre>
     (la misma condición de la Parte 2), presionar "Canjear y emitir boleta" o "EMITIR BOLETA REAL"
     sobre una venta de prueba va a intentar emitir una <strong>boleta real</strong>, con folio real,
     exactamente igual que con la instalación normal — el riesgo no es nuevo, pero esta vez
-    además estamos probando algo que nunca corrió en Windows. Avísame antes para que lo
+    además es una prueba del <code class="inline">.exe</code>. Avísame antes para que lo
     autorice explícitamente y lo sigamos juntos.
   </div>
 
@@ -329,7 +346,11 @@ print("listo")</pre>
       siempre juntos, en esa misma carpeta — no mover ni copiar solo el <code class="inline">.exe</code>
       a otro lado.</p>
       <p>Usa una carpeta distinta a la instalación de la Parte 2 (por ejemplo
-      <code class="inline">Escritorio\ROMERAL_PRUEBA_EXE</code>), para no mezclar nada.</p>
+      <code class="inline">Escritorio\ROMERAL_PRUEBA_EXE</code>) para el programa. Los datos
+      no están en esa carpeta: el <code class="inline">.exe</code> usa siempre
+      <code class="inline">Documentos\ROMERAL_Datos\romeral.sqlite3</code>, la misma base,
+      configuración, folios y cierres que la instalación normal. No abras las dos al mismo
+      tiempo.</p>
     </div></li>
 
     <li><input type="checkbox"><div class="step-body">
@@ -339,8 +360,7 @@ print("listo")</pre>
       no está firmado todavía; igual se puede abrir ("Más información" → "Ejecutar de todas
       formas").</p>
       <p>Confirmar que la ventana principal se ve igual que la instalación normal (mismos
-      botones, mismos datos — esta carpeta nueva va a crear su propia base de datos la
-      primera vez). Cerrarla.</p>
+      botones, mismos datos, porque usa la misma base de datos). Cerrarla.</p>
     </div></li>
 
     <li><input type="checkbox"><div class="step-body">
