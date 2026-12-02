@@ -693,8 +693,8 @@ class Romeral(tk.Tk):
    fecha=pendiente[0]
    if avisar and self._aviso_cierre_fecha != fecha:
     self._aviso_cierre_fecha=fecha
-    messagebox.showwarning('CIERRE OBLIGATORIO',f'La jornada {fecha} tiene ventas sin cierre.\nNo se pueden registrar nuevas ventas hasta cerrarla.\n\nAbre «Cierre caja» y completa el cierre con clave de supervisor.',parent=self)
-   self.estado.set(f'BLOQUEO DE VENTAS · Cierre pendiente: {fecha} · Solicita al supervisor')
+    messagebox.showwarning('CIERRE OBLIGATORIO',f'La jornada {fecha} tiene ventas sin cierre.\nNo se pueden registrar nuevas ventas hasta cerrarla.\n\nAbre «Cierre caja» y completa el cierre.',parent=self)
+   self.estado.set(f'BLOQUEO DE VENTAS · Cierre pendiente: {fecha}')
    return False
   hoy=datetime.now().date().isoformat()
   if conn.execute('SELECT 1 FROM cierres_caja WHERE fecha=?',(hoy,)).fetchone():
@@ -1238,7 +1238,7 @@ class Romeral(tk.Tk):
     messagebox.showwarning('Monto','Revisa el efectivo contado.',parent=win);return
    rows,medios,tipos,ventas,personas,total,online,tipos_completo=resumen()
    diferencia=efectivo-medios['Efectivo']
-   if not self.autorizar_supervisor():return
+   # Closing without the supervisor password is an operations decision of 2026-12-02; it returns with roles in Phase 3.
    if not messagebox.askyesno('Confirmar cierre definitivo',f'Jornada: {fecha}\nVentas: {ventas}\nTotal: {pesos(total)}\nEfectivo esperado: {pesos(medios["Efectivo"])}\nContado: {pesos(efectivo)}\nDiferencia: {pesos(diferencia)}\n\nCierre único e irreversible. ¿Confirmas?',parent=win):return
    # Nunca cerrar mientras una emisión real está en curso: esperar su resultado.
    if self.emision_en_curso:
@@ -1267,7 +1267,7 @@ class Romeral(tk.Tk):
   refrescar()
   self.boton_color(win,'ACTUALIZAR RESUMEN',refrescar,'#176B87',size=11).pack(fill='x',padx=18,pady=4)
   self.boton_color(win,'IMPRIMIR RESUMEN · SIN CERRAR',imprimir_resumen,'#176B87',size=11).pack(fill='x',padx=18,pady=4)
-  self.boton_color(win,'CERRAR CAJA · AUTORIZACIÓN SUPERVISOR',cerrar,'#8B4A25',size=11).pack(fill='x',padx=18,pady=(4,16))
+  self.boton_color(win,'CERRAR CAJA · CONFIRMAR',cerrar,'#8B4A25',size=11).pack(fill='x',padx=18,pady=(4,16))
 
  def historial_cierres(self):
   """Consulta inmutable de cierres anteriores, con autorización de supervisor."""
