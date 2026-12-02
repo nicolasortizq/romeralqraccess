@@ -8,12 +8,29 @@ from datetime import datetime
 import re
 import sqlite3
 
+from tipos_venta import TIPOS_TARIFA_MANUAL
+
 MM = 72 / 25.4
 DATA = Path.home() / 'Documents' / 'ROMERAL_Datos'
 
 
 def _pesos(n):
     return '$' + f'{int(n):,}'.replace(',', '.')
+
+
+def linea_cantidad(tipo, cantidad, total):
+    """Return (text, font size) for the quantity line of the receipt.
+
+    Manual-rate types show the unit rate so the buyer can check the total.
+    'Alojamiento' is the legacy stored name for Cabañas in old sales.
+    """
+    if tipo in TIPOS_TARIFA_MANUAL + ('Alojamiento',) and cantidad > 0:
+        unitario, resto = divmod(total, cantidad)
+        etiqueta = 'persona' if cantidad == 1 else 'personas'
+        if resto == 0:
+            return f'{cantidad} {etiqueta} x {_pesos(unitario)}', 9
+        return f'{cantidad} {etiqueta} - promedio aprox. {_pesos(round(total / cantidad))}', 8
+    return 'Cantidad: ' + str(cantidad) + (' persona' if cantidad == 1 else ' personas'), 9
 
 
 def _venta(venta_id, data_dir=DATA):
@@ -99,7 +116,8 @@ def crear_boleta_termica(pdf_oficial, venta_id, data_dir=DATA):
                'Cabañas':'Cabanas', 'Camping':'Camping'}
     servicio = nombres.get(tipo, str(tipo))
     linea(servicio[:32], 72, 11, True)
-    linea('Cantidad: ' + str(cantidad) + (' persona' if cantidad == 1 else ' personas'), 78)
+    texto, size = linea_cantidad(tipo, cantidad, total)
+    linea(texto, 78, size)
     linea('Total pagado: ' + _pesos(total), 84, 10)
     linea('Medio de pago: ' + str(medio)[:22], 90, 8)
     raya(94)
