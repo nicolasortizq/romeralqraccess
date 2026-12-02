@@ -74,3 +74,71 @@ def test_preparar_cola_thread_does_not_call_config():
         cuerpo.append(l)
     assert cuerpo
     assert 'config(' not in '\n'.join(cuerpo)
+
+
+def contador_powershell(monkeypatch, stdout):
+    llamadas = {'n': 0}
+
+    def run(*args, **kwargs):
+        llamadas['n'] += 1
+        return SimpleNamespace(stdout=stdout, stderr='', returncode=0)
+    monkeypatch.setattr(subprocess, 'run', run)
+    return llamadas
+
+
+def test_printer_list_is_reused_for_hours(monkeypatch):
+    llamadas = contador_powershell(monkeypatch, 'POS-80\n')
+    reloj = {'t': 1000.0}
+    monkeypatch.setattr(impresion_windows.time, 'monotonic', lambda: reloj['t'])
+    impresion_windows.impresoras_windows()
+    reloj['t'] += 2 * 60 * 60
+    assert impresion_windows.impresoras_windows() == ['POS-80']
+    assert llamadas['n'] == 1
+
+
+def test_elegir_impresora_forzar_requeries_windows(monkeypatch):
+    llamadas = contador_powershell(monkeypatch, 'POS-80\n')
+    impresion_windows._IMPRESORAS_CACHE.update(nombres=['Otra'], hasta=float('inf'))
+    assert impresion_windows.elegir_impresora('POS-80', forzar=True) == 'POS-80'
+    assert llamadas['n'] == 1
+
+
+def preparar_envio(monkeypatch, tmp_path, windows_stdout, sumatra_rc=0):
+    """Fake PowerShell and SumatraPDF; returns (powershell_calls, sumatra_args)."""
+    pdf = tmp_path / 'boleta.pdf'
+    pdf.write_bytes(b'%PDF-1.4\n')
+    estado = {'ps': 0, 'sumatra': []}
+
+    def run(args, *a, **kw):
+        if args and args[0] == 'powershell.exe':
+            estado['ps'] += 1
+            return SimpleNamespace(stdout=windows_stdout, stderr='', returncode=0)
+        estado['sumatra'].append(args)
+        return SimpleNamespace(stdout='', stderr='falla', returncode=sumatra_rc)
+    monkeypatch.setattr(subprocess, 'run', run)
+    monkeypatch.setattr(impresion_windows, '_sumatra', lambda: 'Sumatra.exe')
+    impresion_windows._IMPRESORAS_CACHE.update(nombres=['Otra'], hasta=float('inf'))
+    return pdf, estado
+
+
+def test_enviar_pdf_refreshes_printer_list_when_configured_printer_missing(monkeypatch, tmp_path):
+    pdf, estado = preparar_envio(monkeypatch, tmp_path, 'POS-80\n')
+    impresion_windows.enviar_pdf_windows(pdf, 'POS-80')
+    assert estado['ps'] == 1
+    assert estado['sumatra'][0][estado['sumatra'][0].index('-print-to') + 1] == 'POS-80'
+
+
+def test_enviar_pdf_still_fails_clearly_if_printer_really_missing(monkeypatch, tmp_path):
+    pdf, estado = preparar_envio(monkeypatch, tmp_path, 'Otra\n')
+    with pytest.raises(RuntimeError, match='POS-80'):
+        impresion_windows.enviar_pdf_windows(pdf, 'POS-80')
+    assert estado['ps'] == 1
+    assert estado['sumatra'] == []
+
+
+def test_sumatra_failure_invalidates_printer_cache(monkeypatch, tmp_path):
+    pdf, _estado = preparar_envio(monkeypatch, tmp_path, 'POS-80\n', sumatra_rc=1)
+    impresion_windows._IMPRESORAS_CACHE.update(nombres=['POS-80'], hasta=float('inf'))
+    with pytest.raises(RuntimeError):
+        impresion_windows.enviar_pdf_windows(pdf, 'POS-80')
+    assert impresion_windows._IMPRESORAS_CACHE['hasta'] == 0.0

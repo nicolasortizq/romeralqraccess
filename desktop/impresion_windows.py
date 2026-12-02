@@ -23,11 +23,13 @@ def _sumatra():
     raise RuntimeError('No se encontró SumatraPDF. Instálalo en Windows para impresión automática y vuelve a ejecutar la prueba de impresión.')
 
 
+# The printer list is kept for the whole working day; a miss at print time forces a refresh.
+DURACION_CACHE_IMPRESORAS_SEGUNDOS = 12 * 60 * 60
 _IMPRESORAS_CACHE = {"nombres": None, "hasta": 0.0}
 _IMPRESORAS_LOCK = threading.Lock()
 
 def impresoras_windows(forzar=False):
-    # Evita lanzar PowerShell para cada boleta. Caché breve; refrescar ante cambios.
+    # Evita lanzar PowerShell para cada boleta. Caché de la jornada; se refresca ante una impresora ausente.
     with _IMPRESORAS_LOCK:
         if not forzar and _IMPRESORAS_CACHE["nombres"] is not None and time.monotonic() < _IMPRESORAS_CACHE["hasta"]:
             return list(_IMPRESORAS_CACHE["nombres"])
@@ -43,12 +45,12 @@ def impresoras_windows(forzar=False):
         raise RuntimeError('Windows no pudo enumerar impresoras: ' + (r.stderr or '').strip())
     nombres = [x.strip() for x in r.stdout.splitlines() if x.strip()]
     with _IMPRESORAS_LOCK:
-        _IMPRESORAS_CACHE.update(nombres=nombres, hasta=time.monotonic()+60)
+        _IMPRESORAS_CACHE.update(nombres=nombres, hasta=time.monotonic()+DURACION_CACHE_IMPRESORAS_SEGUNDOS)
     return nombres
 
 
-def elegir_impresora(configurada=None):
-    nombres = impresoras_windows()
+def elegir_impresora(configurada=None, forzar=False):
+    nombres = impresoras_windows(forzar=forzar)
     if configurada:
         for n in nombres:
             if n.casefold() == configurada.strip().casefold():
@@ -78,7 +80,11 @@ def enviar_pdf_windows(ruta, impresora=None):
     if not archivo.is_file() or archivo.suffix.lower() != '.pdf' or archivo.read_bytes()[:5] != b'%PDF-':
         raise ValueError('No se encontró un PDF válido para imprimir.')
     inicio_preparacion = time.monotonic()
-    destino = elegir_impresora(impresora)
+    try:
+        destino = elegir_impresora(impresora)
+    except RuntimeError:
+        # The cached list may predate a printer change; ask Windows once more before failing.
+        destino = elegir_impresora(impresora, forzar=True)
     ejecutable = _sumatra()
     segundos_preparacion = time.monotonic() - inicio_preparacion
     inicio_spool = time.monotonic()
@@ -89,6 +95,8 @@ def enviar_pdf_windows(ruta, impresora=None):
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError('La impresora tardó demasiado en aceptar el PDF; revisa la cola antes de reintentar.') from exc
     if r.returncode:
+        with _IMPRESORAS_LOCK:
+            _IMPRESORAS_CACHE["hasta"] = 0.0
         raise RuntimeError('SumatraPDF no pudo enviar el documento a «' + destino + '»: ' + (r.stderr or r.stdout or str(r.returncode)).strip())
     return ('Trabajo enviado a la cola de Windows «' + destino + '». '
             f'Preparación: {segundos_preparacion:.2f}s; envío a cola: {time.monotonic()-inicio_spool:.2f}s. '
