@@ -125,7 +125,7 @@ def test_missing_terminal_key_raises_config_error(monkeypatch):
 def test_message_for_missing_config():
     assert mensaje_error_backend(ConfiguracionAccesoFaltante('x')) == (
         'Falta configurar el acceso a las entradas online (dirección del '
-        'servidor o clave del terminal). Avisa a Nico.')
+        'servidor o clave del terminal). Avisa a soporte.')
 
 
 @pytest.mark.parametrize('status', [401, 403])
@@ -133,7 +133,7 @@ def test_message_for_rejected_key(requests_mock, status):
     exc = _lookup_error(requests_mock, status_code=status)
     assert mensaje_error_backend(exc) == (
         'El servidor rechazó la clave de este terminal. Puede estar mal '
-        'cargada o haber sido cambiada. Avisa a Nico.')
+        'cargada o haber sido cambiada. Avisa a soporte.')
 
 
 @pytest.mark.parametrize('error', [requests.ConnectionError, requests.Timeout])
@@ -147,7 +147,7 @@ def test_message_for_no_connection(requests_mock, error):
 def test_message_for_other_error_keeps_type_name():
     assert mensaje_error_backend(ValueError('x')) == (
         'No se pudo consultar el servidor (ValueError). Inténtalo de nuevo; '
-        'si se repite, avisa a Nico.')
+        'si se repite, avisa a soporte.')
 
 
 def test_config_error_is_still_a_runtime_error():

@@ -43,19 +43,19 @@ def mensaje_error_backend(exc):
     """Plain-Spanish text for the cashier when a backend call fails."""
     if isinstance(exc, ConfiguracionAccesoFaltante):
         return ('Falta configurar el acceso a las entradas online (dirección '
-                'del servidor o clave del terminal). Avisa a Nico.')
+                'del servidor o clave del terminal). Avisa a soporte.')
     if (isinstance(exc, requests.HTTPError) and exc.response is not None
             and exc.response.status_code in (401, 403)):
         return ('El servidor rechazó la clave de este terminal. Puede estar '
-                'mal cargada o haber sido cambiada. Avisa a Nico.')
+                'mal cargada o haber sido cambiada. Avisa a soporte.')
     if isinstance(exc, requests.exceptions.SSLError):
         return ('No se pudo verificar la conexión segura con el servidor de '
-                'entradas online. Avisa a Nico.')
+                'entradas online. Avisa a soporte.')
     if isinstance(exc, (requests.ConnectionError, requests.Timeout)):
         return ('No hay conexión con el servidor de entradas online. Revisa '
                 'internet e inténtalo de nuevo.')
     return (f'No se pudo consultar el servidor ({type(exc).__name__}). '
-            'Inténtalo de nuevo; si se repite, avisa a Nico.')
+            'Inténtalo de nuevo; si se repite, avisa a soporte.')
 
 
 def _config(key):
