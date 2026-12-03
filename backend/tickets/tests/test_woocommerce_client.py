@@ -75,3 +75,23 @@ def test_list_paid_orders_never_calls_a_non_get_method(mock_get):
     client.list_paid_orders(datetime(2026, 11, 1, tzinfo=timezone.utc))
 
     assert mock_get.called
+
+
+@patch("tickets.woocommerce_client.requests.get")
+def test_list_paid_orders_sends_our_own_user_agent_on_every_page(mock_get):
+    """The host's firewall answers 406 to the default python-requests UA."""
+    mock_get.side_effect = [
+        _fake_response([{"id": i} for i in range(100)]),
+        _fake_response([{"id": 999}]),
+    ]
+
+    client = WooCommerceClient(
+        base_url="https://romeral.test/wp-json/wc/v3",
+        api_key="ck",
+        api_secret="cs",
+    )
+    client.list_paid_orders(datetime(2026, 11, 1, tzinfo=timezone.utc))
+
+    assert mock_get.call_count == 2
+    for call in mock_get.call_args_list:
+        assert call.kwargs["headers"]["User-Agent"] == "romeralQRAccess-backend/1.0"

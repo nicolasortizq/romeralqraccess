@@ -19,6 +19,9 @@ PAID_STATUSES = "processing,completed"
 
 PER_PAGE = 100
 
+# The host's ModSecurity rejects the default python-requests User-Agent with 406.
+USER_AGENT = "romeralQRAccess-backend/1.0"
+
 
 class WooCommerceClient:
     """Thin wrapper around GET /wp-json/wc/v3/orders.
@@ -52,6 +55,7 @@ class WooCommerceClient:
                     "page": page,
                 },
                 auth=(self.api_key, self.api_secret),
+                headers={"User-Agent": USER_AGENT},
                 timeout=self.timeout,
             )
             response.raise_for_status()
