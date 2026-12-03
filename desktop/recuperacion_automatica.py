@@ -9,6 +9,13 @@ from recuperacion_pdf import recuperar, DATA
 # Pausas posteriores conservadoras para no saturar al proveedor.
 ESPERAS_SEGUNDOS = (0.5, 0.75, 1.5, 2, 3, 4, 5, 6, 8)
 
+# The immediate query failed 191 of 192 times in the gate timing logs and each
+# query costs about 0.8 s. In those logs the PDF most often arrived on the old
+# second attempt, which started ~1.33 s after emission (0.83 s failed query +
+# 0.5 s pause). Starting the first query at 1.3 s keeps that timing and drops
+# the query that almost always failed.
+ESPERA_INICIAL_SEGUNDOS = 1.3
+
 
 def _log_tiempo(venta_id, intento, duracion, estado, pausa=0):
     """Solo telemetría de tiempos, sin URL, credenciales ni contenido tributario."""
@@ -24,8 +31,13 @@ def _log_tiempo(venta_id, intento, duracion, estado, pausa=0):
 
 
 def recuperar_con_espera(venta_id, notificar=None, dormir=time.sleep, obtener=recuperar):
-    """Hasta diez consultas, con esperas progresivas. Nunca reintenta emisión."""
+    """Hasta diez consultas, con esperas progresivas. Nunca reintenta emisión.
+
+    Espera ESPERA_INICIAL_SEGUNDOS antes de la primera consulta. Los segundos
+    que el llamador registra en PDF_RECUPERADO ya incluyen esa espera inicial.
+    """
     ultimo_error = None
+    dormir(ESPERA_INICIAL_SEGUNDOS)
     for intento in range(len(ESPERAS_SEGUNDOS) + 1):
         inicio = time.monotonic()
         try:

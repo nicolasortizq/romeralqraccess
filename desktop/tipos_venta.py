@@ -13,3 +13,10 @@ docstring for why that import is avoided in tests).
 # emission fails for every online canje (see romeral.py's
 # `registrar_venta_online()` docstring).
 TIPO_VENTA_ONLINE = 'Entrada General'
+
+# Sale types whose price is typed by the cashier instead of coming from a
+# fixed tariff. Ported from Rodrigo's v2.10.23.
+TIPOS_TARIFA_MANUAL = ('Cabañas', 'Camping', 'Grupos especiales')
+
+# Every `ventas.tipo` that `VentaBoleta.validar()` accepts for emission.
+TIPOS_VENTA_VALIDOS = ('Entrada General', 'Cabañas', 'Camping', 'Piscina Temperada', 'Grupos especiales')

@@ -83,6 +83,29 @@ def test_grand_totals_include_online_as_real_revenue(db_with_online_and_cash_sal
     assert resumen['total'] == 75000
 
 
+def test_grupos_especiales_gets_its_own_line_in_cierre():
+    conn = sqlite3.connect(':memory:')
+    conn.execute('''CREATE TABLE ventas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, fecha TEXT NOT NULL,
+        cantidad INTEGER NOT NULL, precio INTEGER NOT NULL,
+        total INTEGER NOT NULL, medio TEXT NOT NULL,
+        tipo TEXT NOT NULL DEFAULT 'Entrada General',
+        estado_boleta TEXT NOT NULL DEFAULT 'PENDIENTE_INTEGRACION',
+        folio_dte TEXT,
+        origen TEXT NOT NULL DEFAULT 'PRESENCIAL'
+    )''')
+    conn.execute(
+        "INSERT INTO ventas(fecha,cantidad,precio,total,medio,tipo,estado_boleta,folio_dte,origen) "
+        "VALUES (?,?,?,?,?,?,?,?,?)",
+        (f'{FECHA} 10:00:00', 20, 10000, 200000, 'Efectivo', 'Grupos especiales', 'EMITIDA', '1', 'PRESENCIAL'),
+    )
+    conn.commit()
+    resumen = calcular_resumen_cierre(conn, fecha=FECHA)
+    assert resumen['presencial']['Grupos especiales'] == {'personas': 20, 'ventas': 1, 'total': 200000}
+    assert resumen['efectivo_esperado'] == 200000
+    conn.close()
+
+
 def test_tipos_includes_online_as_its_own_row_and_reconciles_with_header_totals(db_with_online_and_cash_sales):
     """The dict meant for desglose_json/printed cierre ('tipos') must sum to
     the same total/personas/ventas as the header, or the printed/archived

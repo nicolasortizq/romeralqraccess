@@ -13,7 +13,8 @@ a = Analysis(
     ['romeral.py'],
     pathex=[],
     binaries=[],
-    datas=[],
+    # The window and taskbar icon are set at runtime from this file.
+    datas=[('assets/romeral.ico', 'assets')],
     hiddenimports=[
         'keyring.backends.Windows',
         'keyring.backends.macOS',
@@ -39,6 +40,8 @@ exe = EXE(
     strip=False,
     upx=False,
     console=False,
+    # Full logo (Logo160x160.png from the brand folder), 16 to 256 px.
+    icon='assets/romeral.ico',
 )
 coll = COLLECT(
     exe,

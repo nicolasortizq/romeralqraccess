@@ -9,6 +9,8 @@ import base64
 import os
 import xml.etree.ElementTree as ET
 
+from tipos_venta import TIPOS_VENTA_VALIDOS
+
 WSDL = 'https://wss.facturacion.cl/WSDS/wsplano.asmx?wsdl'
 TIPO_DTE = 39
 
@@ -22,7 +24,7 @@ class VentaBoleta:
     fecha: str = ''
 
     def validar(self):
-        if self.tipo not in ('Entrada General', 'Cabañas', 'Camping', 'Piscina Temperada'):
+        if self.tipo not in TIPOS_VENTA_VALIDOS:
             raise ValueError('Modalidad no válida')
         if not isinstance(self.personas, int) or self.personas < 1:
             raise ValueError('Cantidad de personas inválida')

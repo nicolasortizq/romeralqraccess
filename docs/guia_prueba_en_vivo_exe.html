@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prueba en vivo del .exe</title>
+<style>
+  :root{
+    --green:#1F6B3B; --blue:#1E9FC7; --navy:#233043; --muted:#55657A;
+    --bg:#EDF1EF; --card:#FFFFFF; --line:#E3E8EA; --warn-bg:#FFF4E5; --warn-bd:#E0A300;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:0;background:var(--bg);color:var(--navy);
+    font-family:'Segoe UI',Arial,Helvetica,sans-serif;line-height:1.5;}
+  header{background:var(--green);background-image:linear-gradient(90deg,var(--green),var(--blue));
+    color:#fff;padding:28px 24px;}
+  header h1{margin:0;font-size:22px;}
+  header p{margin:6px 0 0;color:#E3F3E8;font-size:14px;}
+  main{max-width:820px;margin:0 auto;padding:24px 16px;}
+  section.card{background:var(--card);border-radius:10px;padding:22px 24px;margin-bottom:22px;
+    box-shadow:0 1px 3px rgba(20,40,30,0.08);}
+  section.card > h2{margin-top:0;color:var(--navy);font-size:19px;border-bottom:1px dashed var(--line);
+    padding-bottom:10px;}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:0.5px;
+    padding:3px 10px;border-radius:12px;color:#fff;margin-bottom:10px;}
+  .tag.prep{background:var(--blue);}
+  .tag.win{background:var(--green);}
+  .tag.live{background:#C62828;}
+  .tag.data{background:#0F766E;}
+  .danger{background:#FDECEC;border-left:4px solid #C62828;border-radius:4px;
+    padding:12px 14px;font-size:13px;margin:10px 0;color:#7A1515;}
+  .warn{background:var(--warn-bg);border-left:4px solid var(--warn-bd);border-radius:4px;
+    padding:12px 14px;font-size:13px;margin:10px 0;color:#6B4A00;}
+  .ok{background:#EAF6EE;border-left:4px solid var(--green);border-radius:4px;
+    padding:12px 14px;font-size:13px;margin:10px 0;color:#1F6B3B;}
+  ol.steps{padding-left:0;list-style:none;margin:0;}
+  ol.steps > li{display:flex;gap:12px;margin-bottom:16px;align-items:flex-start;}
+  ol.steps input[type=checkbox]{margin-top:4px;width:18px;height:18px;flex:none;accent-color:var(--green);}
+  .step-body{flex:1;min-width:0;}
+  .step-body p{margin:4px 0 8px;color:var(--muted);font-size:14px;}
+  .step-body ul{margin:4px 0 8px;padding-left:20px;color:var(--muted);font-size:14px;}
+  li.checked .step-body{opacity:0.55;}
+  li.checked .step-body h3{text-decoration:line-through;}
+  code{font-family:'Courier New',Courier,monospace;}
+  code.inline{background:#F0F9FB;border:1px solid #BEE6F0;border-radius:4px;padding:1px 6px;font-size:13px;
+    word-break:break-all;}
+  pre{background:#F0F9FB;border:1px solid #BEE6F0;border-radius:6px;padding:12px 14px;
+    overflow-x:auto;font-size:13px;color:var(--navy);margin:6px 0;font-family:'Courier New',Courier,monospace;}
+  .tag.nico{background:#7C3AED;}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:20px;}
+  h3{margin:0;font-size:15px;color:var(--navy);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Prueba en vivo del .exe (v2.10.23)</h1>
+  <p>Fase 2 · romeralQRAccess · Valle del Romeral · para Nico y Rodrigo</p>
+</header>
+
+<main>
+
+<section class="card">
+  <p style="margin-top:0;color:var(--muted);">
+    Esta guía es para dejar el <strong><code class="inline">ROMERAL.exe</code></strong> como la
+    aplicación de caja del acceso y probarlo con clientes reales durante un día de atención.
+    Ya no es una prueba de laboratorio: cada venta emite una boleta real. Por eso el orden es
+    instalar, revisar sin vender, vender con cuidado y cerrar la caja.
+  </p>
+  <p style="color:var(--muted);">
+    Qué trae esta versión: botón "Grupos especiales" (amarillo), REGISTRAR VENTA arriba a la
+    derecha junto al total, boleta térmica con "N personas x $valor" en Cabañas, Camping y
+    Grupos, cierre de caja sin clave de supervisor, impresión algo más rápida, sin ventana
+    negra al imprimir, y el logo del Valle como ícono.
+  </p>
+
+  <div class="danger">
+    <strong>Reglas para todo el día:</strong>
+    <ul style="margin:6px 0 0;padding-left:20px;">
+      <li>Nunca abrir dos versiones de ROMERAL al mismo tiempo. Las dos usan la misma base de
+        datos (<code class="inline">Documentos\ROMERAL_Datos</code>).</li>
+      <li>Solo se emiten boletas de ventas reales. Nada de ventas de prueba para medir.</li>
+      <li>Si una emisión dice "RESULTADO INCIERTO" o "no confirmado": <strong>no reintentar</strong>.
+        Anotar el número de venta y avisar a Nico. Se revisa en el portal de Facturacion.cl.</li>
+      <li>Si algo falla y hay clientes esperando, usar el plan B (al final). Primero atender,
+        después se revisa.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="card">
+  <span class="tag nico">SOLO NICO · UNA VEZ</span>
+  <h2>Parte 0 — Dejar el PC listo desde cero</h2>
+  <p style="color:var(--muted);">
+    Todo lo que necesita el PC del acceso para que el <code class="inline">.exe</code> funcione:
+    Python y Git (solo para configurar y para tener el código a mano), la impresora, las
+    credenciales de Facturacion.cl y la clave del acceso. Se hace una vez. Rodrigo después
+    solo usa el <code class="inline">.exe</code>.
+  </p>
+  <div class="danger">
+    <ul style="margin:0;padding-left:20px;">
+      <li>Hacer todo con la <strong>misma cuenta de Windows</strong> con la que Rodrigo usa la caja.
+        Las credenciales de Facturacion.cl se guardan en el administrador de credenciales de esa
+        cuenta, y la base de datos en sus Documentos. Con otra cuenta, el .exe no las ve.</li>
+      <li>Si el PC ya tiene <code class="inline">Documentos\ROMERAL_Datos</code>, no se borra nunca. Ahí
+        están las ventas, folios y cierres reales. Los pasos de abajo la reutilizan.</li>
+      <li>Ninguna clave se escribe en un archivo del repositorio. El script del paso 8 las pide
+        por pantalla.</li>
+    </ul>
+  </div>
+  <ol class="steps" id="z-cero">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Respaldo, si ya hay datos</h3>
+      <p>Si existe <code class="inline">Documentos\ROMERAL_Datos</code>, copiarla completa al lado con la
+      fecha en el nombre (<code class="inline">ROMERAL_Datos_respaldo_AAAA-MM-DD</code>). Cerrar antes
+      cualquier ROMERAL abierto.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Instalar Python 3.12</h3>
+      <p>Desde <code class="inline">python.org/downloads/windows</code>, el instalador de Windows 64 bits de
+      la última 3.12. En la primera pantalla marcar <strong>"Add python.exe to PATH"</strong> y
+      dejar marcado el "py launcher". Después, en una consola nueva (cmd):</p>
+      <pre>py -3.12 --version</pre>
+      <p>Tiene que decir <code class="inline">Python 3.12.x</code>.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. Instalar Git</h3>
+      <p>Desde <code class="inline">git-scm.com/download/win</code>, con las opciones por defecto. En una
+      consola nueva:</p>
+      <pre>git --version</pre>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>4. Clonar el repositorio</h3>
+      <pre>mkdir C:\ROMERAL
+cd C:\ROMERAL
+git clone https://github.com/nicolasortizq/romeralqraccess.git repo
+cd repo
+git checkout fase2-v2-10-23</pre>
+      <p>Mientras la versión no esté fusionada se usa la rama <code class="inline">fase2-v2-10-23</code>.
+      Después de fusionar, <code class="inline">git checkout main</code>. Para actualizar más adelante:
+      <code class="inline">git pull</code>.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>5. Entorno de Python y dependencias</h3>
+      <pre>cd C:\ROMERAL\repo\desktop
+INSTALAR_WINDOWS.bat</pre>
+      <p>Crea <code class="inline">.venv</code>, instala todo y al final dice "Dependencias verificadas".
+      Si dice que falta <code class="inline">py</code>, revisar el paso 2.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>6. Impresora térmica y SumatraPDF</h3>
+      <ul>
+        <li>Instalar el controlador de la impresora de 80 mm (POS-80 / 3nstar) e imprimir una página
+          de prueba de Windows.</li>
+        <li>Instalar SumatraPDF desde <code class="inline">sumatrapdfreader.org</code>, instalación normal (queda
+          en Archivos de programa). ROMERAL lo busca ahí solo.</li>
+      </ul>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>7. Abrir ROMERAL una vez desde el código</h3>
+      <pre>cd C:\ROMERAL\repo\desktop
+.venv\Scripts\python romeral.py</pre>
+      <p>Esto crea (o actualiza) la base de datos en <code class="inline">Documentos\ROMERAL_Datos</code>.
+      Si es un PC nuevo, revisar que abra y cerrarla. No vender nada.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>8. Script de configuración del puesto</h3>
+      <p>Crear el archivo <code class="inline">C:\ROMERAL\configurar_puesto.py</code> (fuera del repo, así
+      Git nunca lo ve) con este contenido:</p>
+<pre>import getpass, json, os, sqlite3, subprocess
+from pathlib import Path
+
+import keyring
+
+DATA = Path.home() / "Documents" / "ROMERAL_Datos"
+DB = DATA / "romeral.sqlite3"
+CFG = DATA / "facturacion_produccion.json"
+if not DB.is_file():
+    raise SystemExit("Falta la base de datos: abre ROMERAL una vez (paso 7).")
+
+conn = sqlite3.connect(DB)
+def guardar(clave, valor):
+    conn.execute("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)", (clave, valor))
+
+print("\n1) ACCESO (entradas online)")
+key = getpass.getpass("Clave del terminal Acceso 1 (Enter = no cambiar): ").strip()
+if key:
+    guardar("acceso_api_url", "https://acceso.vallederomeral.cl")
+    guardar("acceso_terminal_key", key)
+    guardar("acceso_terminal_nombre", "acceso-1")
+    guardar("acceso_terminal_operador", "rodrigo")
+
+print("\n2) IMPRESORA TERMICA")
+salida = subprocess.run(["powershell", "-NoProfile", "-Command",
+                         "Get-Printer | Select-Object -ExpandProperty Name"],
+                        capture_output=True, text=True).stdout
+nombres = [n.strip() for n in salida.splitlines() if n.strip()]
+for i, n in enumerate(nombres, 1):
+    print(f"  {i}. {n}")
+eleccion = input("Numero de la impresora de 80 mm (Enter = no cambiar): ").strip()
+if eleccion:
+    guardar("impresora_80mm", nombres[int(eleccion) - 1])
+conn.commit()
+conn.close()
+
+print("\n3) FACTURACION.CL PRODUCCION")
+datos = json.loads(CFG.read_text(encoding="utf-8")) if CFG.exists() else {}
+print("   Hoy hay:", "SI" if datos.get("usuario") else "NO",
+      "| emision_habilitada =", datos.get("emision_habilitada", False))
+if input("Cargar o cambiar credenciales? (si/no): ").strip().lower() == "si":
+    datos["ambiente"] = "produccion"
+    datos["rut"] = input("RUT de la empresa, igual que en Facturacion.cl: ").strip()
+    datos["usuario"] = input("Usuario: ").strip()
+    datos["puerto"] = input("Puerto (Enter = 0): ").strip() or "0"
+    keyring.set_password("ROMERAL_FACTURACION_PRODUCCION", "clave",
+                         getpass.getpass("Clave (no se muestra): "))
+    datos.setdefault("emision_habilitada", False)
+
+print("\n4) EMISION AUTOMATICA DE BOLETAS REALES")
+if input("Escribe ACTIVAR para habilitarla (Enter = no cambiar): ").strip() == "ACTIVAR":
+    datos["emision_habilitada"] = True
+if datos:
+    DATA.mkdir(parents=True, exist_ok=True)
+    tmp = CFG.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(datos, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, CFG)
+print("\nListo. No se emitio ninguna boleta.")</pre>
+      <p>Correrlo con el Python del repo:</p>
+      <pre>cd C:\ROMERAL\repo\desktop
+.venv\Scripts\python C:\ROMERAL\configurar_puesto.py</pre>
+      <p>Si el PC ya tenía todo configurado, en cada pregunta basta con Enter (o "no") y solo se
+      carga lo que falte. La clave del terminal la tiene Nico; si no la tienes a mano, se genera
+      una nueva en el servidor. Las credenciales de producción son las del portal de
+      Facturacion.cl.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>9. Conseguir el .exe</h3>
+      <p>Opción recomendada: el zip construido en GitHub (el mismo que ya se revisó), desde el Mac
+      de Nico (<code class="inline">dev/valleromeral/builds/ROMERAL_v2.10.23.zip</code>) o desde GitHub,
+      pestaña Actions, último run verde de "Build desktop .exe" (hay que entrar con la cuenta de
+      GitHub). Extraerlo en <code class="inline">C:\ROMERAL\v2.10.23</code>.</p>
+      <p>Alternativa sin el zip, construirlo en el mismo PC:</p>
+      <pre>cd C:\ROMERAL\repo\desktop
+.venv\Scripts\pip install -r requirements-build.txt
+.venv\Scripts\pyinstaller romeral.spec --noconfirm</pre>
+      <p>Queda en <code class="inline">desktop\dist\ROMERAL</code>. Copiar esa carpeta completa a
+      <code class="inline">C:\ROMERAL\v2.10.23</code>.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>10. Comprobar la configuración con el .exe, sin emitir</h3>
+      <ul>
+        <li>Abrir <code class="inline">C:\ROMERAL\v2.10.23\ROMERAL.exe</code> (pasar la advertencia de Windows).</li>
+        <li>"Opciones" → "Facturación" → "COMPROBAR CONFIGURACIÓN LOCAL": tiene que decir
+          "Configuración de PRODUCCIÓN localizada: SÍ".</li>
+        <li>"Folios" → "CONSULTAR AHORA · SOLO LECTURA": si responde con el saldo de folios, las
+          credenciales de Facturacion.cl están bien. No emite nada.</li>
+        <li>"Ventas QR" → escanear el QR del pedido #10242: tiene que decir "YA CANJEADA". Eso
+          comprueba la clave del acceso.</li>
+        <li>La primera vez que algo pida clave de supervisor, la app pide crearla. Rodrigo elige la suya.</li>
+        <li>Revisar los precios de Entrada General y Piscina Temperada ("Cambiar", con clave de supervisor).</li>
+      </ul>
+      <p>Cerrar el .exe. Desde aquí se sigue con la Parte B, paso 4 (accesos directos).</p>
+    </div></li>
+  </ol>
+</section>
+
+<section class="card">
+  <span class="tag prep">ANTES · NICO</span>
+  <h2>Parte A — Preparación</h2>
+  <ol class="steps" id="a-prep">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Tener el zip del .exe</h3>
+      <p>Está en el Mac de Nico: <code class="inline">dev/valleromeral/builds/ROMERAL_v2.10.23.zip</code>.
+      También se puede descargar desde GitHub, pestaña Actions, último run de "Build desktop .exe"
+      de la rama <code class="inline">fase2-v2-10-23</code>. Pasarlo al PC del acceso por AnyDesk o pendrive.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Elegir el momento</h3>
+      <p>Instalar antes de abrir la caja, nunca con clientes en fila. Idealmente un día de poca
+      demanda, con Nico conectado por AnyDesk o al teléfono la primera hora.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. Revisar que el día anterior quedó cerrado</h3>
+      <p>Si hay una jornada sin cierre, la app no deja vender. Cerrarla con la versión actual
+      antes de instalar.</p>
+    </div></li>
+  </ol>
+</section>
+
+<section class="card">
+  <span class="tag win">PC DEL ACCESO · SIN CLIENTES</span>
+  <h2>Parte B — Instalación</h2>
+  <ol class="steps" id="b-instalar">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Cerrar ROMERAL</h3>
+      <p>Cerrar la versión que se usa hoy. Confirmar que no quede ninguna ventana de ROMERAL abierta.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Respaldar los datos</h3>
+      <p>Copiar la carpeta completa <code class="inline">Documentos\ROMERAL_Datos</code> y pegarla al lado con
+      la fecha en el nombre, por ejemplo <code class="inline">ROMERAL_Datos_respaldo_2026-12-03</code>.
+      Es copiar y pegar, no mover. Esa carpeta tiene las ventas, folios y cierres reales.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. Descomprimir el .exe en su carpeta</h3>
+      <p>Extraer el zip en <code class="inline">C:\ROMERAL\v2.10.23</code> (crear la carpeta si no existe).
+      Adentro quedan <code class="inline">ROMERAL.exe</code> y la carpeta <code class="inline">_internal</code>.
+      Siempre juntos: no mover ni copiar solo el .exe.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>4. Dejar la versión anterior como respaldo</h3>
+      <p>No borrar la carpeta de la versión que se usa hoy. Al acceso directo actual del escritorio
+      cambiarle el nombre a <strong>"ROMERAL anterior (respaldo)"</strong>.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>5. Crear el acceso directo nuevo</h3>
+      <p>Clic derecho en <code class="inline">C:\ROMERAL\v2.10.23\ROMERAL.exe</code> → "Enviar a" →
+      "Escritorio (crear acceso directo)". Cambiarle el nombre a <strong>"ROMERAL"</strong>.
+      Si se quiere, anclarlo a la barra de tareas.</p>
+    </div></li>
+  </ol>
+</section>
+
+<section class="card">
+  <span class="tag win">PC DEL ACCESO · SIN CLIENTES</span>
+  <h2>Parte C — Primer arranque, sin vender</h2>
+  <ol class="steps" id="c-arranque">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Abrir y pasar la advertencia de Windows</h3>
+      <p>Doble clic en el acceso directo "ROMERAL". La primera vez Windows avisa que el editor es
+      desconocido (el .exe no está firmado). Es esperado: "Más información" → "Ejecutar de todas formas".</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Versión e ícono</h3>
+      <ul>
+        <li>El título y el encabezado dicen <strong>v2.10.23</strong>.</li>
+        <li>En la barra de título y en la barra de tareas aparece el logo del Valle, no una pluma.</li>
+      </ul>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. Usa los mismos datos de siempre</h3>
+      <p>El resumen del día y el contador de folios muestran lo mismo que la versión anterior. Si
+      aparece todo en cero cuando hoy ya hubo ventas, cerrar y avisar a Nico.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>4. Pantalla completa a la vista</h3>
+      <ul>
+        <li>Se ven las cinco modalidades: Entrada General, Piscina Temperada, Cabañas, Camping y Grupos especiales.</li>
+        <li>REGISTRAR VENTA está arriba a la derecha, junto al total, y no lo tapa la barra de tareas.</li>
+        <li>Se ven los tres medios de pago y el resumen del día.</li>
+      </ul>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>5. Grupos especiales, sin vender</h3>
+      <ul>
+        <li>Es amarillo con texto negro. Al tocarlo se pone más oscuro y aparece ✓.</li>
+        <li>Pide "Valor por persona". Con 10 personas y $8.000, el total dice $80.000.</li>
+        <li>Volver a Entrada General y borrar con C. No registrar nada.</li>
+      </ul>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>6. Cabañas y Camping siguen igual</h3>
+      <p>Siguen pidiendo valor por persona. Revisar y volver a Entrada General sin registrar.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>7. Conexión con las entradas online</h3>
+      <p>Abrir "Ventas QR" y escanear con la pistola el QR de prueba del pedido #10242 (el de las
+      pruebas del 1 de diciembre). Tiene que aparecer <strong>"YA CANJEADA"</strong>, con la fecha y
+      "rodrigo". No presionar ningún botón de canje. Eso confirma
+      que la clave del acceso y la conexión con el servidor funcionan, sin emitir nada.</p>
+    </div></li>
+  </ol>
+  <div class="ok">Si las 7 casillas están bien, se puede abrir la caja con esta versión.</div>
+</section>
+
+<section class="card">
+  <span class="tag live">EN VIVO · CLIENTES REALES</span>
+  <h2>Parte D — Atención con clientes</h2>
+  <ol class="steps" id="d-vivo">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Primera venta real</h3>
+      <p>La primera Entrada General del día, normal. Revisar:</p>
+      <ul>
+        <li>Sale la boleta impresa, como siempre.</li>
+        <li>No aparece ninguna ventana negra al imprimir.</li>
+        <li>Anotar el número de venta, el folio y cuántos segundos tardó, más o menos.</li>
+        <li>Esta es la venta que más importa medir: antes, la primera boleta después de abrir la
+          app tardaba 13 a 16 segundos y las demás unos 7,5. Con esta versión debería estar cerca de
+          las demás. Anotar también a qué hora se abrió la app.</li>
+      </ul>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Las siguientes ventas</h3>
+      <p>Seguir atendiendo normal. Ojalá pasen ventas en Efectivo, Webpay y Tarjeta. Cualquier
+      mensaje raro, foto con el celular y anotar la hora.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. Cabañas o Camping (si hay)</h3>
+      <p>La boleta térmica dice "N personas x $valor", por ejemplo "4 personas x $15.000".</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>4. Grupos especiales (solo si llega un grupo de verdad)</h3>
+      <p>Avisar a Nico antes de registrarlo. Revisar que la boleta diga "N personas x $valor" y
+      que el valor por persona vuelva a cero después de la venta. Si hoy no llega un grupo, esta
+      casilla queda para el primer grupo que llegue.</p>
+    </div></li>
+  </ol>
+  <div class="warn">
+    El canje completo de una entrada online nueva queda para cuando se reactive el webhook de
+    WooCommerce (hoy está en pausa, así que no llegan compras online nuevas). Si igual aparece
+    un cliente con un QR, se canjea normal y se avisa a Nico.
+  </div>
+</section>
+
+<section class="card">
+  <span class="tag win">FIN DEL DÍA</span>
+  <h2>Parte E — Cierre de caja</h2>
+  <ol class="steps" id="e-cierre">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Cerrar la caja</h3>
+      <ul>
+        <li>"Cierre caja", ingresar el efectivo contado y presionar "CERRAR CAJA · CONFIRMAR".</li>
+        <li>No pide clave de supervisor. Sí pide confirmar que el cierre es único e irreversible.</li>
+        <li>Si hubo canjes online, salen en su propia línea "Online" y no suman al efectivo esperado.</li>
+      </ul>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Imprimir el cierre</h3>
+      <p>Imprimirlo en la térmica y revisar que las cifras cuadren con lo vendido.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. El historial de cierres sigue pidiendo clave</h3>
+      <p>En "Opciones" → "Historial cierres": tiene que pedir la clave de supervisor.</p>
+    </div></li>
+  </ol>
+</section>
+
+<section class="card">
+  <span class="tag data">DESPUÉS DEL CIERRE</span>
+  <h2>Parte F — Qué mandarle a Nico</h2>
+  <ol class="steps" id="f-devolver">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Los dos archivos de tiempos</h3>
+      <p>De <code class="inline">Documentos\ROMERAL_Datos</code>, copiar
+      <code class="inline">romeral_diagnostico_etapas.jsonl</code> y
+      <code class="inline">romeral_tiempos_impresion.jsonl</code> y mandárselos a Nico. Sirven para
+      comparar con los de antes y ver si la impresión quedó más rápida.</p>
+      <ul>
+        <li>Copiarlos tal cual, sin abrirlos ni editarlos. Guardan también los días anteriores; Nico
+          separa las ventas nuevas por fecha.</li>
+        <li>Sirven aunque haya pocas ventas, pero con 10 o más la comparación es más confiable.</li>
+        <li>Lo que Nico va a mirar: el tiempo total de cada venta (antes la mitad estaba sobre 7,7 s),
+          la primera venta después de abrir la app (antes 13 a 16 s) y cuánto tarda en llegar el PDF
+          de Facturacion.cl.</li>
+      </ul>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Notas del día</h3>
+      <ul>
+        <li>Cuántas ventas se hicieron con el .exe y si alguna falló.</li>
+        <li>Fotos de cualquier mensaje raro, con la hora y el número de venta.</li>
+        <li>Si apareció alguna ventana negra o una demora larga.</li>
+        <li>Qué opina Rodrigo del botón arriba a la derecha y del amarillo de Grupos.</li>
+      </ul>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. Decidir si el .exe queda como versión oficial</h3>
+      <p>Si el día salió bien, el .exe queda y la carpeta anterior se guarda un tiempo como
+      respaldo, sin borrarla. Nico fusiona la versión en GitHub.</p>
+    </div></li>
+  </ol>
+</section>
+
+<section class="card">
+  <span class="tag live">SI ALGO FALLA</span>
+  <h2>Plan B — Volver a la versión anterior</h2>
+  <ol class="steps" id="g-planb">
+    <li><input type="checkbox"><div class="step-body">
+      <h3>1. Cerrar el .exe</h3>
+      <p>Si está emitiendo una boleta, esperar a que termine antes de cerrar.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>2. Abrir "ROMERAL anterior (respaldo)"</h3>
+      <p>Usa la misma base de datos, así que las ventas del día siguen ahí. Seguir atendiendo con esa.</p>
+    </div></li>
+    <li><input type="checkbox"><div class="step-body">
+      <h3>3. Anotar y avisar</h3>
+      <p>Hora, número de venta, mensaje exacto (foto) y qué se estaba haciendo. Avisar a Nico.
+      No repetir una emisión que quedó incierta.</p>
+    </div></li>
+  </ol>
+</section>
+
+</main>
+
+<footer>
+  Cualquier duda durante la prueba, llamar o escribir a Nico. Esta guía vive en
+  <code class="inline">docs/guia_prueba_en_vivo_exe.html</code> del repositorio.
+</footer>
+
+<script>
+document.querySelectorAll('ol.steps input[type=checkbox]').forEach(function (cb, i) {
+  var key = 'romeral-envivo-' + cb.closest('ol').id + '-' + i;
+  try {
+    if (localStorage.getItem(key) === '1') { cb.checked = true; cb.closest('li').classList.add('checked'); }
+  } catch (e) {}
+  cb.addEventListener('change', function () {
+    cb.closest('li').classList.toggle('checked', cb.checked);
+    try { localStorage.setItem(key, cb.checked ? '1' : '0'); } catch (e) {}
+  });
+});
+</script>
+
+</body>
+</html>

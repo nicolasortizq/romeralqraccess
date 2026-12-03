@@ -7,9 +7,7 @@ Aplicación de escritorio para la venta de entradas y el canje en el acceso de V
 1. Ejecuta `INSTALAR_WINDOWS.bat` una vez, para crear el entorno virtual e instalar las dependencias de `requirements_windows.txt`.
 2. Ejecuta `CONFIGURAR_IMPRESORA_WINDOWS.bat` para elegir la impresora térmica de 80 mm.
 3. Abre la aplicación con `Abrir_en_Windows.bat`.
-4. Si vas a dejar la venta online automática activa, usa `ACTIVAR_VENTAS_AUTOMATICAS_Windows.bat`.
-
-**Pendiente:** `CONFIGURAR_IMPRESORA_WINDOWS.bat` y `ACTIVAR_VENTAS_AUTOMATICAS_Windows.bat` invocan `Configurar_Impresora_Windows.py` y `ACTIVAR_VENTAS_AUTOMATICAS.py`, que todavía no se copiaron a `desktop/` (sí existen en `mock/ROMERAL_v2_10_19/`). Hasta que se restauren, esos dos pasos no van a funcionar en esta copia; usa la versión original para configurar la impresora y activar la venta automática mientras tanto.
+4. Para habilitar la emisión real de boletas en producción (solo con autorización de Nico), usa `ACTIVAR_VENTAS_AUTOMATICAS_Windows.bat`.
 
 ## Generar el `.exe` sin un PC Windows
 
@@ -45,7 +43,7 @@ pytest desktop/ -v
 
 `legacy/` guarda el historial de versiones anteriores de esta aplicación, para consulta:
 
-- `legacy/release_notes/`: las notas de cada versión, desde la v1.18 hasta la v2.10.19 (los antiguos archivos `LEER_PRIMERO_*` y `LEEME*`).
+- `legacy/release_notes/`: las notas de cada versión, desde la v1.18 hasta la v2.10.23 (los antiguos archivos `LEER_PRIMERO_*` y `LEEME*`).
 - `legacy/scripts/`: lanzadores de diagnóstico y pruebas puntuales de versiones anteriores, que ya no funcionan (apuntan a archivos que no existen en esta copia).
 
 Nada de lo que hay en `legacy/` se debe ejecutar ni instalar.

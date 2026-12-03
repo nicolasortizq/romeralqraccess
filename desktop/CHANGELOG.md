@@ -4,6 +4,30 @@ Reconstruido a partir de las notas de versión que vivían como archivos `LEER_P
 
 Antecedente: la v1.18 (no cubierta aquí) agregó un historial de cierres de caja con clave de supervisor, sin tocar emisión tributaria.
 
+## [v2.10.23]
+Grupos especiales pasa a color amarillo con texto negro; al seleccionarlo se oscurece y muestra una marca de selección. Sin cambios en la lógica de ventas, emisión, impresión ni QR.
+
+Cambios de esta integración en el repositorio (no vienen de Rodrigo):
+- La boleta térmica dice "1 persona x" en singular cuando la cantidad es 1 (Rodrigo escribe "1 personas x").
+- La búsqueda de impresoras con PowerShell se ejecuta sin ventana de consola (`CREATE_NO_WINDOW`), para que no aparezca una ventana negra en el `.exe`.
+- La precarga de la impresora de la v2.10.20 leía la configuración desde el hilo secundario, y SQLite lo rechaza, por lo que en la versión de Rodrigo la optimización nunca llegaba a ejecutarse. Aquí la configuración se lee primero en el hilo principal.
+- La lista de impresoras de Windows se conserva toda la jornada (antes 60 s) y se vuelve a pedir solo cuando la impresora configurada no aparece o SumatraPDF falla, para no esperar a PowerShell en cada venta.
+- Al abrir la app se precargan en segundo plano la búsqueda de impresoras y PyMuPDF, numpy y Pillow (sin imprimir nada ni abrir documentos), para que la primera venta no espere.
+- Decisión del 2-12-2026 (Rodrigo y Nico), temporal: el cierre de caja no pide la clave de supervisor; el historial de cierres sí. La clave vuelve con los roles reales en la Fase 3. El encabezado de la ventana de cierre ya no dice "Supervisor".
+- La recuperación del PDF oficial espera 1,3 segundos antes de la primera consulta: en los registros de tiempos la consulta inmediata falló 191 de 192 veces y cada consulta cuesta cerca de 0,8 s, y el PDF solía llegar en la segunda consulta antigua, unos 1,33 s después de emitir.
+- Se restauran `Configurar_Impresora_Windows.py` y `ACTIVAR_VENTAS_AUTOMATICAS.py`, que los `.bat` llamaban pero nunca se habían copiado a esta carpeta (copias exactas de la v2.10.23 de Rodrigo).
+- Si un día anterior quedó con ventas sin cierre, la app lo avisa al abrirse ("CIERRE OBLIGATORIO", con la fecha) y de nuevo en cada intento de venta o canje bloqueado; antes el aviso salía una sola vez por fecha y los intentos siguientes se bloqueaban sin explicación.
+- Al canjear una entrada online ya no aparece el mensaje que había que cerrar con OK: la ventana "Canje de entrada online" muestra "CANJE LISTO", luego "BOLETA IMPRESA" con el folio y se cierra sola para volver a la pantalla principal. Si la boleta no se emite o no se imprime, la ventana queda abierta con "REVISAR" y el mismo aviso de siempre.
+
+## [v2.10.22]
+Correcciones operativas. Nueva modalidad Grupos especiales, con tarifa unitaria libre y positiva que se reinicia tras cada venta, y reportes por servicio. Cabañas y Camping mantienen el ingreso de tarifa unitaria. La boleta térmica muestra cantidad x tarifa para los tres servicios, con "promedio aprox." si un registro antiguo no divide exacto. El cierre de caja deja de pedir clave, y se conservan la confirmación definitiva y el bloqueo por jornadas pendientes. El DTE oficial mantiene una sola unidad de servicio y el total; no cambia el protocolo SOAP.
+
+## [v2.10.21]
+REGISTRAR VENTA se mueve junto al Total a pagar, arriba a la derecha, lejos de la barra de tareas de Windows. Misma acción y validaciones; se conservan las optimizaciones de impresión de la v2.10.20.
+
+## [v2.10.20]
+Optimización conservadora de latencia: durante la emisión SOAP se prepara en paralelo la lista de impresoras de Windows y se verifica la ruta de SumatraPDF, para no esperar la enumeración con PowerShell al enviar a la cola. No cambia emisión, folios, reintentos, conciliación, cierre obligatorio, formato PDF417 ni la comprobación de la cola de impresión.
+
 ## [v2.10.19]
 Medición desglosada de la latencia de recuperación del PDF y nuevo reporte de las últimas 10 ventas. Sin cambios en emisión, folios, bloqueos de seguridad ni formato térmico.
 

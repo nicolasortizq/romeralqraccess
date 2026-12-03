@@ -23,8 +23,9 @@ from registro_dte import crear_tabla as crear_control_emision, registrar_venta a
 from conciliacion_dte import preparar as preparar_conciliacion
 import ventas_online
 from canje_online import CanjeOnlineController
-from tipos_venta import TIPO_VENTA_ONLINE
+from tipos_venta import TIPO_VENTA_ONLINE, TIPOS_TARIFA_MANUAL
 from cierre_caja import calcular_resumen_cierre, rows_changed
+from recursos import ruta_recurso
 from datetime import datetime
 from pathlib import Path
 import tkinter as tk
@@ -58,7 +59,7 @@ def _comando_emision(venta_id, total):
 
 
 PAYMENTS = ('Efectivo', 'Webpay', 'Tarjeta')
-MANUALES = ('Cabañas', 'Camping')
+MANUALES = TIPOS_TARIFA_MANUAL
 def nombre_visible(tipo): return 'Cabañas' if tipo == 'Alojamiento' else tipo
 
 conn = sqlite3.connect(DB)
@@ -136,7 +137,7 @@ def validar_clave(clave,guardada):
 class Romeral(tk.Tk):
  def __init__(self):
   super().__init__()
-  self.title('ROMERAL v2.10.19 | Windows táctil 1024x768')
+  self.title('ROMERAL v2.10.23 | Windows táctil 1024x768')
   self.update_idletasks()
   self.modo_compacto = self.winfo_screenwidth() <= 1100 or self.winfo_screenheight() <= 800
   if self.modo_compacto:
@@ -145,6 +146,10 @@ class Romeral(tk.Tk):
   else:
    self.geometry('1440x900'); self.minsize(1150,740)
   self.configure(bg='#edf3fa')
+  if os.name=='nt':
+   # Window and taskbar icon; a missing or bad file must never stop the gate.
+   try:self.iconbitmap(default=str(ruta_recurso('assets/romeral.ico')))
+   except (tk.TclError,OSError):pass
   self.precio = int(config('precio'))
   self.precio_temperada = int(config('precio_temperada'))
   self.cantidad = tk.StringVar(value='0')
@@ -166,13 +171,25 @@ class Romeral(tk.Tk):
   # (docs/api/openapi.yaml: redeem toma terminal + redeemed_by por separado).
   self.terminal_nombre = config('acceso_terminal_nombre') or 'acceso-1'
   self.operador_actual = config('acceso_terminal_operador') or os.environ.get('USERNAME') or os.environ.get('USER') or 'operador'
-  self._aviso_cierre_fecha = None
   self.cantidad.trace_add('write', lambda *_: self.actualizar_total())
   self.monto_alojamiento.trace_add('write', lambda *_: self.actualizar_total())
   self.bind('<Return>', self.accion_enter)
   self.bind('<KP_Enter>', self.accion_enter)
   self.bind('<Escape>', lambda e: self.limpiar())
-  self.crear_ui(); self.actualizar_total(); self.actualizar_resumen(); self.actualizar_reloj(); self.after(3000,self.actualizar_folios_background)
+  self.crear_ui(); self.actualizar_total(); self.actualizar_resumen(); self.actualizar_reloj(); self.after(3000,self.actualizar_folios_background); self.after(1500,self.calentar_impresion_inicial)
+  # Avisar al abrir si quedó un día sin cierre; con la ventana ya visible.
+  self.after(800,lambda:self.comprobar_jornada(avisar=True))
+
+ def calentar_impresion_inicial(self):
+  # Runs on the Tk thread so config() (main-thread sqlite connection) is read here, never in the worker.
+  # Best effort: a warm-up failure must never affect the app; printing validates again.
+  try:
+   nombre=config('impresora_80mm') or None
+   def calentar_cola(n):
+    from impresion_windows import calentar_al_iniciar
+    calentar_al_iniciar(n)
+   threading.Thread(target=calentar_cola,args=(nombre,),daemon=True).start()
+  except Exception: pass
 
  def boton(self, parent, texto, accion, bg='#ffffff', fg='#10294c', size=17, **kw):
   return tk.Button(parent, text=texto, command=accion, bg=bg, fg=fg, font=('Arial',size,'bold'),
@@ -357,11 +374,11 @@ class Romeral(tk.Tk):
   tk.Label(left,text='Selecciona una modalidad',bg=WHITE,fg='#70839A',font=('Arial',10)).pack(anchor='w',pady=(0,8))
   modos=tk.Frame(left,bg=WHITE);modos.pack(fill='x',pady=(2,12))
   self.botones_tipo={}
-  self.colores_tipo={'Entrada General':'#23815B','Cabañas':'#C17B31','Piscina Temperada':'#2873AC','Camping':'#7555A0'}
-  for fila in (('Entrada General','Piscina Temperada'),('Cabañas','Camping')):
+  self.colores_tipo={'Entrada General':'#23815B','Cabañas':'#C17B31','Piscina Temperada':'#2873AC','Camping':'#7555A0','Grupos especiales':'#FACC15'}
+  for fila in (('Entrada General','Piscina Temperada'),('Cabañas','Camping'),('Grupos especiales',)):
    linea=tk.Frame(modos,bg=WHITE);linea.pack(fill='x',pady=3)
    for nombre in fila:
-    b=self.boton_color(linea,nombre,lambda t=nombre:self.cambiar_tipo(t),self.colores_tipo[nombre],size=11,alto=64)
+    b=self.boton_color(linea,nombre,lambda t=nombre:self.cambiar_tipo(t),self.colores_tipo[nombre],size=11,alto=64,fg='black' if nombre=='Grupos especiales' else 'white')
     b.pack(side='left',fill='x',expand=True,padx=3)
     self.botones_tipo[nombre]=b
   self.tipo_label=tk.Label(left,text='Entrada General',bg=WHITE,fg=INK,font=('Arial',16,'bold'))
@@ -423,7 +440,7 @@ class Romeral(tk.Tk):
   head=tk.Frame(self,bg=NAVY);head.pack(fill='x')
   top=tk.Frame(head,bg=NAVY);top.pack(fill='x',padx=12,pady=(5,3))
   tk.Label(top,text='ROMERAL',bg=NAVY,fg=WHITE,font=('Arial',19,'bold')).pack(side='left')
-  tk.Label(top,text='v2.10.19 · WINDOWS TÁCTIL',bg=NAVY,fg='#BED1E4',font=('Arial',9,'bold')).pack(side='left',padx=12)
+  tk.Label(top,text='v2.10.23 · WINDOWS TÁCTIL',bg=NAVY,fg='#BED1E4',font=('Arial',9,'bold')).pack(side='left',padx=12)
   tk.Label(top,textvariable=self.reloj,bg=NAVY,fg=WHITE,font=('Arial',10,'bold')).pack(side='right')
   nav=tk.Frame(head,bg=NAVY);nav.pack(fill='x',padx=10,pady=(0,6))
   fol=tk.Frame(nav,bg='#1B4264',padx=8,pady=3);fol.pack(side='left',fill='both',expand=True,padx=(0,5))
@@ -448,11 +465,11 @@ class Romeral(tk.Tk):
   modos=tk.Frame(left,bg=WHITE);modos.pack(fill='x',pady=(4,5))
   modos.grid_columnconfigure(0,weight=1,uniform='modos');modos.grid_columnconfigure(1,weight=1,uniform='modos')
   self.botones_tipo={}
-  self.colores_tipo={'Entrada General':'#23815B','Cabañas':'#C17B31','Piscina Temperada':'#2873AC','Camping':'#7555A0'}
-  for r,fila in enumerate((('Entrada General','Piscina Temperada'),('Cabañas','Camping'))):
+  self.colores_tipo={'Entrada General':'#23815B','Cabañas':'#C17B31','Piscina Temperada':'#2873AC','Camping':'#7555A0','Grupos especiales':'#FACC15'}
+  for r,fila in enumerate((('Entrada General','Piscina Temperada'),('Cabañas','Camping'),('Grupos especiales',))):
    for c,nombre in enumerate(fila):
-    b=self.boton_color(modos,nombre,lambda t=nombre:self.cambiar_tipo(t),self.colores_tipo[nombre],size=10,alto=43)
-    b.grid(row=r,column=c,sticky='ew',padx=3,pady=2)
+    b=self.boton_color(modos,nombre,lambda t=nombre:self.cambiar_tipo(t),self.colores_tipo[nombre],size=10,alto=36,fg='black' if nombre=='Grupos especiales' else 'white')
+    b.grid(row=r,column=c,columnspan=2 if len(fila)==1 else 1,sticky='ew',padx=3,pady=2)
     self.botones_tipo[nombre]=b
   details=tk.Frame(left,bg=WHITE);details.pack(fill='x')
   self.tipo_label=tk.Label(details,text='Entrada General',bg=WHITE,fg=INK,font=('Arial',13,'bold'));self.tipo_label.pack(side='left')
@@ -477,8 +494,19 @@ class Romeral(tk.Tk):
     pad.grid_columnconfigure(c,weight=1)
     b=self.boton_color(pad,key,lambda k=key:self.tecla(k),'#F7DDE0' if key=='C' else '#E8F0F9',size=16,alto=39,fg='#A52835' if key=='C' else INK)
     b.grid(row=r,column=c,sticky='nsew',padx=3,pady=2)
-  tk.Label(mid,text='Total a pagar',bg=WHITE,fg=INK,font=('Arial',16,'bold')).pack(anchor='w')
-  tk.Label(mid,textvariable=self.total,bg='#E8F2FF',fg='#06499A',font=('Arial',27,'bold'),height=2).pack(fill='x',pady=(5,7))
+  # Register button sits top-right, away from the Windows taskbar; sale logic is unchanged.
+  cobro=tk.Frame(mid,bg=WHITE)
+  cobro.pack(fill='x',pady=(0,7))
+  cobro.grid_columnconfigure(0,weight=6,uniform='cobro')
+  cobro.grid_columnconfigure(1,weight=4,uniform='cobro')
+  total_col=tk.Frame(cobro,bg=WHITE)
+  total_col.grid(row=0,column=0,sticky='nsew',padx=(0,5))
+  tk.Label(total_col,text='Total a pagar',bg=WHITE,fg=INK,font=('Arial',16,'bold')).pack(anchor='w')
+  tk.Label(total_col,textvariable=self.total,bg='#E8F2FF',fg='#06499A',font=('Arial',27,'bold'),height=2).pack(fill='both',expand=True,pady=(5,0))
+  self.enter_frame=tk.Frame(cobro,bg=WHITE)
+  self.enter_frame.grid(row=0,column=1,sticky='nsew',padx=(5,0))
+  self.enter_label=self.boton_color(self.enter_frame,'REGISTRAR\nVENTA',self.registrar,'#D9781F',size=12,alto=100)
+  self.enter_label.pack(fill='both',expand=True)
   tk.Label(mid,text='Medio de pago',bg=WHITE,fg=INK,font=('Arial',13,'bold')).pack(anchor='w',pady=(0,3))
   colors={'Efectivo':('#23815B','#E8F5EE'),'Webpay':('#2873AC','#EAF2FF'),'Tarjeta':('#7555A0','#F2ECFA')}
   self.payment_colors=colors
@@ -488,10 +516,6 @@ class Romeral(tk.Tk):
    canvas.pack(fill='both',expand=True);self.payment_widgets[m]=(frame,canvas)
   self.pago_confirmado=tk.StringVar(value='SELECCIONA UN MEDIO DE PAGO')
   tk.Label(mid,textvariable=self.pago_confirmado,bg=WHITE,fg=INK,font=('Arial',9,'bold')).pack(fill='x',pady=3)
-  self.enter_frame=tk.Frame(mid,bg=WHITE)
-  self.enter_frame.pack(side='bottom',fill='x',pady=(4,1))
-  self.enter_label=self.boton_color(self.enter_frame,'REGISTRAR VENTA',self.registrar,'#D9781F',size=14,alto=60)
-  self.enter_label.pack(fill='x')
   summary=tk.Frame(mid,bg='#F1F6FC',padx=8,pady=4);summary.pack(fill='both',expand=True,pady=(4,2))
   tk.Label(summary,text='Resumen del día',bg='#F1F6FC',fg=INK,font=('Arial',11,'bold')).pack(anchor='w')
   self.resumen_label=tk.Label(summary,textvariable=self.resumen,bg='#F1F6FC',fg=INK,justify='left',anchor='nw',font=('Arial',9))
@@ -607,7 +631,7 @@ class Romeral(tk.Tk):
   self.price_label.configure(text='Valor por persona' if alojamiento else pesos(valor),font=('Arial',13 if alojamiento else 18,'bold') if self.modo_compacto else ('Arial',17 if alojamiento else 23,'bold'))
   if alojamiento:
    self.boton_cambiar.configure(cursor='arrow')
-   # Cabañas y Camping: cantidad de personas y monto TOTAL manual.
+   # Modalidades libres: cantidad de personas y valor UNITARIO manual.
    self.ayuda_alojamiento.configure(text=f'Valor por persona de {tipo} (CLP)')
    self.ayuda_alojamiento.pack(fill='x',pady=(2,3),after=self.campo_cantidad)
    self.campo_alojamiento.pack(fill='x',pady=(0,8),after=self.ayuda_alojamiento)
@@ -617,7 +641,7 @@ class Romeral(tk.Tk):
    self.boton_cambiar.configure(cursor='hand2')
   for nombre,canvas in self.botones_tipo.items():
    selected=nombre==tipo
-   canvas._romeral_color='#C62828' if selected else self.colores_tipo[nombre]
+   canvas._romeral_color=('#EAB308' if selected else '#FACC15') if nombre=='Grupos especiales' else ('#C62828' if selected else self.colores_tipo[nombre])
    canvas._romeral_texto=('✓  ' if selected else '')+nombre
    canvas.redibujar()
   self.campo_cantidad.focus_set()
@@ -684,17 +708,14 @@ class Romeral(tk.Tk):
   pendiente=self.cierre_pendiente()
   if pendiente:
    fecha=pendiente[0]
-   if avisar and self._aviso_cierre_fecha != fecha:
-    self._aviso_cierre_fecha=fecha
-    messagebox.showwarning('CIERRE OBLIGATORIO',f'La jornada {fecha} tiene ventas sin cierre.\nNo se pueden registrar nuevas ventas hasta cerrarla.\n\nAbre «Cierre caja» y completa el cierre con clave de supervisor.',parent=self)
-   self.estado.set(f'BLOQUEO DE VENTAS · Cierre pendiente: {fecha} · Solicita al supervisor')
+   if avisar:messagebox.showwarning('CIERRE OBLIGATORIO',f'La jornada {fecha} tiene ventas sin cierre.\nNo se pueden registrar nuevas ventas hasta cerrarla.\n\nAbre «Cierre caja» y completa el cierre.',parent=self)
+   self.estado.set(f'BLOQUEO DE VENTAS · Cierre pendiente: {fecha}')
    return False
   hoy=datetime.now().date().isoformat()
   if conn.execute('SELECT 1 FROM cierres_caja WHERE fecha=?',(hoy,)).fetchone():
    if avisar:messagebox.showwarning('Jornada cerrada','La jornada de hoy ya está cerrada. No se admiten nuevas ventas.',parent=self)
    self.estado.set('JORNADA CERRADA · No se admiten nuevas ventas')
    return False
-  self._aviso_cierre_fecha=None
   return True
 
  def verificar_condiciones_emision(self):
@@ -802,12 +823,44 @@ class Romeral(tk.Tk):
    return None,None
   return fila[0],fila[1]
 
- def emitir_automaticamente(self, venta_id, total):
-  """Un solo intento SOAP por venta, sin confirmaciones adicionales ni reenvíos."""
-  if self.emision_en_curso:return
+ def emitir_automaticamente(self, venta_id, total, al_terminar=None):
+  """Un solo intento SOAP por venta, sin confirmaciones adicionales ni reenvíos.
+
+  al_terminar(exito, folio), opcional, se llama una vez en el hilo de Tkinter:
+  (True, folio) cuando la boleta quedó en la cola de impresión y (False, None)
+  en cualquier otro final. Solo informa a la pantalla que lo pidió.
+  """
+  # terminar()'s fallback may run after a branch already queued its own call.
+  fin_avisado={'listo':False}
+  def avisar_fin(exito,folio):
+   if al_terminar is None:return
+   if fin_avisado['listo']:return
+   fin_avisado['listo']=True
+   # A broken screen callback (e.g. its window was already closed) must
+   # never affect the emission or printing bookkeeping.
+   try:al_terminar(exito,folio)
+   except Exception:pass
+  if self.emision_en_curso:
+   self.after(0,lambda:avisar_fin(False,None));return
   self.emision_en_curso=True
   inicio_flujo=time.monotonic()
   registrar_tiempo(venta_id,'INICIO_EMISION')
+  # Listing printers through PowerShell can take seconds. Warming it while
+  # Facturacion.cl processes the DTE does not alter the emission.
+  if os.name=='nt':
+   try:
+    # Read on the main thread: the sqlite connection behind config() is
+    # bound to it and would raise ProgrammingError in a worker thread.
+    impresora_preparar=config('impresora_80mm') or None
+    def preparar_cola(nombre):
+     try:
+      from impresion_windows import preparar_impresora_en_paralelo
+      preparar_impresora_en_paralelo(nombre)
+     except Exception:
+      pass  # Real printing validates again and will surface any error.
+    threading.Thread(target=preparar_cola,args=(impresora_preparar,),daemon=True).start()
+   except Exception:
+    pass  # The warm-up is optional; the emission must start regardless.
   self.estado.set(f'Venta {venta_id} guardada · emitiendo DTE 39; espera el resultado')
   def trabajo():
    inicio_soap=time.monotonic()
@@ -819,7 +872,7 @@ class Romeral(tk.Tk):
    except Exception as exc:
     mensaje=f'RESULTADO INCIERTO ({type(exc).__name__}). NO REINTENTAR. Revisar Facturacion.com.'
    registrar_tiempo(venta_id,'FIN_PROCESO_EMISION',segundos=round(time.monotonic()-inicio_soap,3),resultado='CONFIRMADO' if 'RESPUESTA SOAP CONFIRMADA' in mensaje else 'REVISAR')
-   def terminar():
+   def terminar_cuerpo():
     # Conservar el bloqueo mientras se recupera e imprime el PDF.
     # En caso de respuesta incierta, el bloqueo se libera solo para permitir
     # revisar el historial; la siguiente venta se detiene por la bitácora SOAP.
@@ -852,13 +905,15 @@ class Romeral(tk.Tk):
         fila=db_folio.execute('SELECT folio_dte FROM ventas WHERE id=?',(venta_id,)).fetchone()
        folio=str(fila[0]).strip() if fila and fila[0] else 'pendiente de consulta'
        estado_exito=f'Venta {venta_id} · Boleta folio {folio} enviada a impresión · Caja lista'
-       self.after(0,lambda texto=estado_exito: (self.estado.set(texto),setattr(self,'emision_en_curso',False)))
+       self.after(0,lambda texto=estado_exito,f=folio: (self.estado.set(texto),setattr(self,'emision_en_curso',False),avisar_fin(True,f)))
       except Exception as exc:
        registrar_tiempo(venta_id,'ERROR_POST_EMISION',total_desde_inicio=round(time.monotonic()-inicio_flujo,3),error=type(exc).__name__)
        aviso=f'DTE EMITIDO; IMPRESIÓN PENDIENTE: {exc}\n\nNO repetir la venta. El folio permanece registrado.'
-       self.after(0,lambda texto=aviso: (setattr(self,'emision_en_curso',False),messagebox.showwarning('ROMERAL · Impresión pendiente',texto,parent=self)))
+       self.after(0,lambda texto=aviso: (setattr(self,'emision_en_curso',False),avisar_fin(False,None),messagebox.showwarning('ROMERAL · Impresión pendiente',texto,parent=self)))
      threading.Thread(target=imprimir_en_segundo_plano,daemon=True).start()
     else:
+     # Queued before the modal warnings below, so the screen updates while they are open.
+     self.after(0,lambda:avisar_fin(False,None))
      # Solo reconocer agotamiento cuando la respuesta oficial contiene una señal explícita.
      # Nunca equiparar errores de red, timeouts o respuestas inciertas con falta de folios.
      alerta=registrar_alerta(APP_DIR,venta_id,mensaje)
@@ -871,6 +926,12 @@ class Romeral(tk.Tk):
        'Detalle: '+mensaje[:700],parent=self)
      else:
       messagebox.showwarning('DTE 39 · requiere revisión',mensaje+'\n\nNO registrar otra boleta para reemplazarla ni repetir esta emisión.',parent=self)
+   def terminar():
+    # If post-emission handling fails, the redeem screen must not keep
+    # promising to close; the error itself still propagates as before.
+    try:terminar_cuerpo()
+    except Exception:
+     avisar_fin(False,None);raise
    self.after(0,terminar)
   threading.Thread(target=trabajo,daemon=True).start()
 
@@ -1083,7 +1144,7 @@ class Romeral(tk.Tk):
   controller=CanjeOnlineController(self)
   # Holds the last lookup so the redeem button acts on exactly what is on
   # screen, not on whatever is currently typed in the entry field.
-  estado={'ticket':None,'code':None,'habilitado':False}
+  estado={'ticket':None,'code':None,'habilitado':False,'busqueda_bloqueada':False}
   win=tk.Toplevel(self)
   win.title('ROMERAL | Canje de entrada online')
   win.geometry('820x700');win.minsize(700,600);win.configure(bg='#EDF3F8')
@@ -1098,7 +1159,8 @@ class Romeral(tk.Tk):
   fila_entrada=tk.Frame(panel_entrada,bg='white');fila_entrada.pack(fill='x',pady=(10,0))
   entrada=tk.Entry(fila_entrada,textvariable=codigo,font=('Arial',17),width=36)
   entrada.pack(side='left',fill='x',expand=True);entrada.focus_set()
-  self.boton_color(fila_entrada,'BUSCAR ENTRADA',lambda:buscar(),'#06499A',size=12,alto=50).pack(side='left',padx=(14,0))
+  boton_buscar=self.boton_color(fila_entrada,'BUSCAR ENTRADA',lambda:buscar(),'#06499A',size=12,alto=50)
+  boton_buscar.pack(side='left',padx=(14,0))
 
   banner_var=tk.StringVar(value='')
   banner_label=tk.Label(zona,textvariable=banner_var,justify='left',anchor='w',
@@ -1109,14 +1171,61 @@ class Romeral(tk.Tk):
   tk.Label(tarjeta,textvariable=tarjeta_var,bg='white',fg='#17385C',justify='left',anchor='nw',
            font=('Arial',13)).pack(anchor='w')
 
+  def cerrar_ventana_canje():
+   try:
+    if win.winfo_exists():
+     win.destroy();self.campo_cantidad.focus_set()
+   except tk.TclError:
+    pass
+
+  def bloquear_busqueda(bloqueada):
+   # A scan while the boleta prints would be discarded when the window
+   # closes, so searching stays off until the emission ends.
+   estado['busqueda_bloqueada']=bloqueada
+   entrada.configure(state='disabled' if bloqueada else 'normal')
+   boton_buscar._romeral_color='#AAB3BE' if bloqueada else '#06499A'
+   boton_buscar._romeral_fg='#E7EAEE' if bloqueada else 'white'
+   boton_buscar.redibujar()
+
+  def boleta_terminada(exito,folio):
+   # Runs on the Tk thread from emitir_automaticamente(); the cashier may
+   # have closed this window in the meantime.
+   if not win.winfo_exists():return
+   if exito:
+    banner_var.set(f'BOLETA IMPRESA\nFolio {folio}. Volviendo a la pantalla principal.')
+    banner_label.configure(bg='#DDF0E6',fg='#19705B')
+    self.after(1500,cerrar_ventana_canje)
+   else:
+    # The warning emitir_automaticamente() shows explains what happened;
+    # the window stays open so the cashier reads it.
+    banner_var.set('REVISAR\nLa boleta no se completó. Lee el aviso antes de continuar.')
+    banner_label.configure(bg='#FFF0CF',fg='#744300')
+    bloquear_busqueda(False)
+
   def canjear_click():
    if not estado['habilitado'] or not estado['code']:
     return
-   mensaje=controller.canjear(estado['code'])
-   messagebox.showinfo('Canje de entrada',mensaje,parent=win)
+   resultado=controller.canjear(estado['code'],al_terminar=boleta_terminada)
+   if resultado.emision_iniciada:
+    estado['ticket']=None;tarjeta.pack_forget()
+    banner_var.set('CANJE LISTO\nEmitiendo e imprimiendo la boleta. Esta ventana se cerrará sola.')
+    banner_label.configure(bg='#DDF0E6',fg='#19705B')
+    habilitar_boton(False);bloquear_busqueda(True)
+    banner_label.pack(fill='x',pady=(0,16),before=boton_canjear)
+    return
+   messagebox.showinfo('Canje de entrada',resultado.mensaje,parent=win)
    # Re-read the ticket so the screen reflects the real post-redeem state
    # (REDEEMED, folio pending/confirmed) instead of guessing it locally.
-   mostrar_ticket(estado['code'],_lookup_seguro(estado['code']))
+   ticket=_lookup_seguro(estado['code'])
+   if ticket is ventas_online.CONSULTA_FALLIDA:
+    # The redeem already went through; do not claim the check failed.
+    estado['ticket']=None;tarjeta.pack_forget()
+    banner_var.set('CANJE ENVIADO\nNo se pudo actualizar el estado en pantalla. Busca de nuevo el código para verlo.')
+    banner_label.configure(bg='#FFF0CF',fg='#744300')
+    habilitar_boton(False)
+    banner_label.pack(fill='x',pady=(0,16),before=boton_canjear)
+    return
+   mostrar_ticket(estado['code'],ticket)
 
   boton_canjear=self.boton_color(zona,'CANJEAR Y EMITIR BOLETA',canjear_click,'#AAB3BE',size=14,alto=66,fg='#E7EAEE')
   boton_canjear.pack(fill='x')
@@ -1132,12 +1241,19 @@ class Romeral(tk.Tk):
     return ventas_online.lookup_ticket(code)
    except Exception as exc:
     messagebox.showwarning('Ventas online',
-     f'No se pudo consultar el backend: {type(exc).__name__}. Revisa la conexión e inténtalo de nuevo.',parent=win)
-    return None
+     ventas_online.mensaje_error_backend(exc),parent=win)
+    return ventas_online.CONSULTA_FALLIDA
 
   def mostrar_ticket(code,ticket):
    estado['code']=code;estado['ticket']=ticket
    tarjeta.pack_forget()
+   if ticket is ventas_online.CONSULTA_FALLIDA:
+    estado['ticket']=None
+    banner_var.set('NO SE PUDO CONSULTAR\nLa entrada no se revisó. Lee el aviso e inténtalo de nuevo.')
+    banner_label.configure(bg='#FFF0CF',fg='#744300')
+    habilitar_boton(False)
+    banner_label.pack(fill='x',pady=(0,16),before=boton_canjear)
+    return
    if ticket is None:
     banner_var.set('CÓDIGO NO ENCONTRADO\nNo existe ninguna entrada con ese código. Revisa el escaneo.')
     banner_label.configure(bg='#FBE0E0',fg='#B42332')
@@ -1180,6 +1296,7 @@ class Romeral(tk.Tk):
    habilitar_boton(puede)
 
   def buscar(event=None):
+   if estado['busqueda_bloqueada']:return
    code=codigo.get().strip()
    if not code:
     return
@@ -1203,7 +1320,7 @@ class Romeral(tk.Tk):
   fecha=pendiente[0] if pendiente else datetime.now().date().isoformat()
   win=tk.Toplevel(self);win.title('ROMERAL | Cierre diario obligatorio');win.geometry('810x730');win.configure(bg='#f1f6fc')
   tk.Label(win,text='CIERRE DIARIO DE CAJA',bg='#f1f6fc',fg='#082e56',font=('Arial',21,'bold')).pack(pady=(16,5))
-  tk.Label(win,text=f'Jornada: {fecha} · Un cierre por fecha · Supervisor',bg='#f1f6fc',fg='#744300',font=('Arial',12,'bold')).pack(pady=(0,12))
+  tk.Label(win,text=f'Jornada: {fecha} · Un cierre por fecha',bg='#f1f6fc',fg='#744300',font=('Arial',12,'bold')).pack(pady=(0,12))
   info=tk.StringVar()
   tk.Label(win,textvariable=info,bg='white',fg='#10294c',justify='left',anchor='nw',font=('Arial',12),padx=20,pady=14).pack(fill='both',expand=True,padx=18,pady=8)
   fila=tk.Frame(win,bg='#f1f6fc');fila.pack(fill='x',padx=18,pady=6)
@@ -1231,7 +1348,7 @@ class Romeral(tk.Tk):
     messagebox.showwarning('Monto','Revisa el efectivo contado.',parent=win);return
    rows,medios,tipos,ventas,personas,total,online,tipos_completo=resumen()
    diferencia=efectivo-medios['Efectivo']
-   if not self.autorizar_supervisor():return
+   # Closing without the supervisor password is an operations decision of 2026-12-02; it returns with roles in Phase 3.
    if not messagebox.askyesno('Confirmar cierre definitivo',f'Jornada: {fecha}\nVentas: {ventas}\nTotal: {pesos(total)}\nEfectivo esperado: {pesos(medios["Efectivo"])}\nContado: {pesos(efectivo)}\nDiferencia: {pesos(diferencia)}\n\nCierre único e irreversible. ¿Confirmas?',parent=win):return
    # Nunca cerrar mientras una emisión real está en curso: esperar su resultado.
    if self.emision_en_curso:
@@ -1250,7 +1367,6 @@ class Romeral(tk.Tk):
      conn.executemany('INSERT INTO cierre_operaciones(fecha_cierre,venta_id,fecha_venta,tipo,medio,cantidad,total,estado_boleta,folio_dte) VALUES (?,?,?,?,?,?,?,?,?)',
       [(fecha,r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7]) for r in rows])
     refrescar()
-    self._aviso_cierre_fecha=None
     if messagebox.askyesno('Cierre guardado',f'Cierre de {fecha} guardado con {len(rows)} operaciones.\nRespaldo: {backup.name}\n\n¿Imprimir ahora en la impresora térmica?',parent=win):
      self.imprimir_cierre_termico(fecha)
    except (sqlite3.Error,OSError,ValueError) as exc:
@@ -1260,7 +1376,7 @@ class Romeral(tk.Tk):
   refrescar()
   self.boton_color(win,'ACTUALIZAR RESUMEN',refrescar,'#176B87',size=11).pack(fill='x',padx=18,pady=4)
   self.boton_color(win,'IMPRIMIR RESUMEN · SIN CERRAR',imprimir_resumen,'#176B87',size=11).pack(fill='x',padx=18,pady=4)
-  self.boton_color(win,'CERRAR CAJA · AUTORIZACIÓN SUPERVISOR',cerrar,'#8B4A25',size=11).pack(fill='x',padx=18,pady=(4,16))
+  self.boton_color(win,'CERRAR CAJA · CONFIRMAR',cerrar,'#8B4A25',size=11).pack(fill='x',padx=18,pady=(4,16))
 
  def historial_cierres(self):
   """Consulta inmutable de cierres anteriores, con autorización de supervisor."""

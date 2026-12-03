@@ -1,0 +1,10 @@
+ROMERAL v2.10.22 - Correcciones operativas
+Base: v2.10.21 Boton Superior entregada por el usuario.
+Cierre sin clave; confirmacion definitiva y bloqueo de jornadas pendientes conservados.
+Cabanas y Camping mantienen ingreso de tarifa UNITARIA (asi funciona la base v2.10.21).
+Grupos especiales: tarifa unitaria libre, positiva, se reinicia tras venta; reportes por servicio.
+Boleta termica: cantidad x tarifa para los tres servicios; si un registro antiguo no divide exactamente, se indica promedio aproximado.
+DTE oficial conserva estructura de una unidad de servicio y total; no se cambia el protocolo SOAP.
+Instalacion: cerrar ROMERAL, respaldar carpeta y Documents/ROMERAL_Datos; extraer en carpeta nueva.
+Ejecutar INSTALAR_WINDOWS.bat y Abrir_en_Windows.bat. No borrar datos ni reactivar emision innecesariamente.
+No se incluye entorno virtual de otro equipo. Pruebas locales sin emision real; pendiente validar pantalla e impresora Windows.
