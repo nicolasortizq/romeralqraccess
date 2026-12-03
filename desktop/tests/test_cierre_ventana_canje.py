@@ -86,3 +86,44 @@ def test_window_closes_after_success_and_returns_focus():
     assert 'self.campo_cantidad.focus_set()' in cuerpo
     boleta = cuerpo_funcion('boleta_terminada')
     assert 'self.after(1500,cerrar_ventana_canje)' in boleta
+
+
+def test_avisar_fin_runs_at_most_once():
+    cuerpo = cuerpo_funcion('avisar_fin')
+    lineas = [l.strip() for l in cuerpo.splitlines() if l.strip() and not l.strip().startswith('#')]
+    llamada = next(i for i, l in enumerate(lineas) if 'al_terminar(exito,folio)' in l)
+    previas = '\n'.join(lineas[:llamada])
+    assert "if fin_avisado['listo']:return" in previas
+    assert "fin_avisado['listo']=True" in previas
+
+
+def test_terminar_falls_back_to_revisar_and_reraises():
+    cuerpo = cuerpo_funcion('terminar')
+    lineas = [l.strip() for l in cuerpo.splitlines() if l.strip() and not l.strip().startswith('#')]
+    assert lineas == ['try:terminar_cuerpo()', 'except Exception:', 'avisar_fin(False,None);raise']
+    emitir = cuerpo_funcion('emitir_automaticamente')
+    assert 'self.after(0,terminar)' in emitir
+    assert 'def terminar_cuerpo():' in emitir
+
+
+def test_search_locked_while_boleta_prints():
+    canjear = cuerpo_funcion('canjear_click')
+    lineas = canjear.splitlines()
+    inicio = next(i for i, l in enumerate(lineas) if 'if resultado.emision_iniciada:' in l)
+    fin = next(i for i in range(inicio, len(lineas)) if lineas[i].strip() == 'return')
+    assert 'bloquear_busqueda(True)' in '\n'.join(lineas[inicio:fin])
+    bloquear = cuerpo_funcion('bloquear_busqueda')
+    assert "estado['busqueda_bloqueada']=bloqueada" in bloquear
+    assert "entrada.configure(state='disabled' if bloqueada else 'normal')" in bloquear
+    assert 'boton_buscar.redibujar()' in bloquear
+    buscar = cuerpo_funcion('buscar')
+    assert buscar.splitlines()[0].strip() == "if estado['busqueda_bloqueada']:return"
+
+
+def test_search_unlocked_only_on_revisar():
+    boleta = cuerpo_funcion('boleta_terminada')
+    lineas = boleta.splitlines()
+    revisar = next(i for i, l in enumerate(lineas) if 'REVISAR' in l)
+    impresa = next(i for i, l in enumerate(lineas) if 'BOLETA IMPRESA' in l)
+    assert 'bloquear_busqueda(False)' in '\n'.join(lineas[revisar:])
+    assert 'bloquear_busqueda(False)' not in '\n'.join(lineas[impresa:revisar])

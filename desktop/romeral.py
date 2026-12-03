@@ -830,8 +830,12 @@ class Romeral(tk.Tk):
   (True, folio) cuando la boleta quedó en la cola de impresión y (False, None)
   en cualquier otro final. Solo informa a la pantalla que lo pidió.
   """
+  # terminar()'s fallback may run after a branch already queued its own call.
+  fin_avisado={'listo':False}
   def avisar_fin(exito,folio):
    if al_terminar is None:return
+   if fin_avisado['listo']:return
+   fin_avisado['listo']=True
    # A broken screen callback (e.g. its window was already closed) must
    # never affect the emission or printing bookkeeping.
    try:al_terminar(exito,folio)
@@ -868,7 +872,7 @@ class Romeral(tk.Tk):
    except Exception as exc:
     mensaje=f'RESULTADO INCIERTO ({type(exc).__name__}). NO REINTENTAR. Revisar Facturacion.com.'
    registrar_tiempo(venta_id,'FIN_PROCESO_EMISION',segundos=round(time.monotonic()-inicio_soap,3),resultado='CONFIRMADO' if 'RESPUESTA SOAP CONFIRMADA' in mensaje else 'REVISAR')
-   def terminar():
+   def terminar_cuerpo():
     # Conservar el bloqueo mientras se recupera e imprime el PDF.
     # En caso de respuesta incierta, el bloqueo se libera solo para permitir
     # revisar el historial; la siguiente venta se detiene por la bitácora SOAP.
@@ -922,6 +926,12 @@ class Romeral(tk.Tk):
        'Detalle: '+mensaje[:700],parent=self)
      else:
       messagebox.showwarning('DTE 39 · requiere revisión',mensaje+'\n\nNO registrar otra boleta para reemplazarla ni repetir esta emisión.',parent=self)
+   def terminar():
+    # If post-emission handling fails, the redeem screen must not keep
+    # promising to close; the error itself still propagates as before.
+    try:terminar_cuerpo()
+    except Exception:
+     avisar_fin(False,None);raise
    self.after(0,terminar)
   threading.Thread(target=trabajo,daemon=True).start()
 
@@ -1134,7 +1144,7 @@ class Romeral(tk.Tk):
   controller=CanjeOnlineController(self)
   # Holds the last lookup so the redeem button acts on exactly what is on
   # screen, not on whatever is currently typed in the entry field.
-  estado={'ticket':None,'code':None,'habilitado':False}
+  estado={'ticket':None,'code':None,'habilitado':False,'busqueda_bloqueada':False}
   win=tk.Toplevel(self)
   win.title('ROMERAL | Canje de entrada online')
   win.geometry('820x700');win.minsize(700,600);win.configure(bg='#EDF3F8')
@@ -1149,7 +1159,8 @@ class Romeral(tk.Tk):
   fila_entrada=tk.Frame(panel_entrada,bg='white');fila_entrada.pack(fill='x',pady=(10,0))
   entrada=tk.Entry(fila_entrada,textvariable=codigo,font=('Arial',17),width=36)
   entrada.pack(side='left',fill='x',expand=True);entrada.focus_set()
-  self.boton_color(fila_entrada,'BUSCAR ENTRADA',lambda:buscar(),'#06499A',size=12,alto=50).pack(side='left',padx=(14,0))
+  boton_buscar=self.boton_color(fila_entrada,'BUSCAR ENTRADA',lambda:buscar(),'#06499A',size=12,alto=50)
+  boton_buscar.pack(side='left',padx=(14,0))
 
   banner_var=tk.StringVar(value='')
   banner_label=tk.Label(zona,textvariable=banner_var,justify='left',anchor='w',
@@ -1167,6 +1178,15 @@ class Romeral(tk.Tk):
    except tk.TclError:
     pass
 
+  def bloquear_busqueda(bloqueada):
+   # A scan while the boleta prints would be discarded when the window
+   # closes, so searching stays off until the emission ends.
+   estado['busqueda_bloqueada']=bloqueada
+   entrada.configure(state='disabled' if bloqueada else 'normal')
+   boton_buscar._romeral_color='#AAB3BE' if bloqueada else '#06499A'
+   boton_buscar._romeral_fg='#E7EAEE' if bloqueada else 'white'
+   boton_buscar.redibujar()
+
   def boleta_terminada(exito,folio):
    # Runs on the Tk thread from emitir_automaticamente(); the cashier may
    # have closed this window in the meantime.
@@ -1180,6 +1200,7 @@ class Romeral(tk.Tk):
     # the window stays open so the cashier reads it.
     banner_var.set('REVISAR\nLa boleta no se completó. Lee el aviso antes de continuar.')
     banner_label.configure(bg='#FFF0CF',fg='#744300')
+    bloquear_busqueda(False)
 
   def canjear_click():
    if not estado['habilitado'] or not estado['code']:
@@ -1189,7 +1210,7 @@ class Romeral(tk.Tk):
     estado['ticket']=None;tarjeta.pack_forget()
     banner_var.set('CANJE LISTO\nEmitiendo e imprimiendo la boleta. Esta ventana se cerrará sola.')
     banner_label.configure(bg='#DDF0E6',fg='#19705B')
-    habilitar_boton(False)
+    habilitar_boton(False);bloquear_busqueda(True)
     banner_label.pack(fill='x',pady=(0,16),before=boton_canjear)
     return
    messagebox.showinfo('Canje de entrada',resultado.mensaje,parent=win)
@@ -1275,6 +1296,7 @@ class Romeral(tk.Tk):
    habilitar_boton(puede)
 
   def buscar(event=None):
+   if estado['busqueda_bloqueada']:return
    code=codigo.get().strip()
    if not code:
     return
