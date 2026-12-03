@@ -171,13 +171,14 @@ class Romeral(tk.Tk):
   # (docs/api/openapi.yaml: redeem toma terminal + redeemed_by por separado).
   self.terminal_nombre = config('acceso_terminal_nombre') or 'acceso-1'
   self.operador_actual = config('acceso_terminal_operador') or os.environ.get('USERNAME') or os.environ.get('USER') or 'operador'
-  self._aviso_cierre_fecha = None
   self.cantidad.trace_add('write', lambda *_: self.actualizar_total())
   self.monto_alojamiento.trace_add('write', lambda *_: self.actualizar_total())
   self.bind('<Return>', self.accion_enter)
   self.bind('<KP_Enter>', self.accion_enter)
   self.bind('<Escape>', lambda e: self.limpiar())
   self.crear_ui(); self.actualizar_total(); self.actualizar_resumen(); self.actualizar_reloj(); self.after(3000,self.actualizar_folios_background); self.after(1500,self.calentar_impresion_inicial)
+  # Avisar al abrir si quedó un día sin cierre; con la ventana ya visible.
+  self.after(800,lambda:self.comprobar_jornada(avisar=True))
 
  def calentar_impresion_inicial(self):
   # Runs on the Tk thread so config() (main-thread sqlite connection) is read here, never in the worker.
@@ -707,9 +708,7 @@ class Romeral(tk.Tk):
   pendiente=self.cierre_pendiente()
   if pendiente:
    fecha=pendiente[0]
-   if avisar and self._aviso_cierre_fecha != fecha:
-    self._aviso_cierre_fecha=fecha
-    messagebox.showwarning('CIERRE OBLIGATORIO',f'La jornada {fecha} tiene ventas sin cierre.\nNo se pueden registrar nuevas ventas hasta cerrarla.\n\nAbre «Cierre caja» y completa el cierre.',parent=self)
+   if avisar:messagebox.showwarning('CIERRE OBLIGATORIO',f'La jornada {fecha} tiene ventas sin cierre.\nNo se pueden registrar nuevas ventas hasta cerrarla.\n\nAbre «Cierre caja» y completa el cierre.',parent=self)
    self.estado.set(f'BLOQUEO DE VENTAS · Cierre pendiente: {fecha}')
    return False
   hoy=datetime.now().date().isoformat()
@@ -717,7 +716,6 @@ class Romeral(tk.Tk):
    if avisar:messagebox.showwarning('Jornada cerrada','La jornada de hoy ya está cerrada. No se admiten nuevas ventas.',parent=self)
    self.estado.set('JORNADA CERRADA · No se admiten nuevas ventas')
    return False
-  self._aviso_cierre_fecha=None
   return True
 
  def verificar_condiciones_emision(self):
@@ -1305,7 +1303,6 @@ class Romeral(tk.Tk):
      conn.executemany('INSERT INTO cierre_operaciones(fecha_cierre,venta_id,fecha_venta,tipo,medio,cantidad,total,estado_boleta,folio_dte) VALUES (?,?,?,?,?,?,?,?,?)',
       [(fecha,r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7]) for r in rows])
     refrescar()
-    self._aviso_cierre_fecha=None
     if messagebox.askyesno('Cierre guardado',f'Cierre de {fecha} guardado con {len(rows)} operaciones.\nRespaldo: {backup.name}\n\n¿Imprimir ahora en la impresora térmica?',parent=win):
      self.imprimir_cierre_termico(fecha)
    except (sqlite3.Error,OSError,ValueError) as exc:
