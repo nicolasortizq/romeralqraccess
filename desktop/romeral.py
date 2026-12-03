@@ -823,9 +823,21 @@ class Romeral(tk.Tk):
    return None,None
   return fila[0],fila[1]
 
- def emitir_automaticamente(self, venta_id, total):
-  """Un solo intento SOAP por venta, sin confirmaciones adicionales ni reenvíos."""
-  if self.emision_en_curso:return
+ def emitir_automaticamente(self, venta_id, total, al_terminar=None):
+  """Un solo intento SOAP por venta, sin confirmaciones adicionales ni reenvíos.
+
+  al_terminar(exito, folio), opcional, se llama una vez en el hilo de Tkinter:
+  (True, folio) cuando la boleta quedó en la cola de impresión y (False, None)
+  en cualquier otro final. Solo informa a la pantalla que lo pidió.
+  """
+  def avisar_fin(exito,folio):
+   if al_terminar is None:return
+   # A broken screen callback (e.g. its window was already closed) must
+   # never affect the emission or printing bookkeeping.
+   try:al_terminar(exito,folio)
+   except Exception:pass
+  if self.emision_en_curso:
+   self.after(0,lambda:avisar_fin(False,None));return
   self.emision_en_curso=True
   inicio_flujo=time.monotonic()
   registrar_tiempo(venta_id,'INICIO_EMISION')
@@ -889,13 +901,15 @@ class Romeral(tk.Tk):
         fila=db_folio.execute('SELECT folio_dte FROM ventas WHERE id=?',(venta_id,)).fetchone()
        folio=str(fila[0]).strip() if fila and fila[0] else 'pendiente de consulta'
        estado_exito=f'Venta {venta_id} · Boleta folio {folio} enviada a impresión · Caja lista'
-       self.after(0,lambda texto=estado_exito: (self.estado.set(texto),setattr(self,'emision_en_curso',False)))
+       self.after(0,lambda texto=estado_exito,f=folio: (self.estado.set(texto),setattr(self,'emision_en_curso',False),avisar_fin(True,f)))
       except Exception as exc:
        registrar_tiempo(venta_id,'ERROR_POST_EMISION',total_desde_inicio=round(time.monotonic()-inicio_flujo,3),error=type(exc).__name__)
        aviso=f'DTE EMITIDO; IMPRESIÓN PENDIENTE: {exc}\n\nNO repetir la venta. El folio permanece registrado.'
-       self.after(0,lambda texto=aviso: (setattr(self,'emision_en_curso',False),messagebox.showwarning('ROMERAL · Impresión pendiente',texto,parent=self)))
+       self.after(0,lambda texto=aviso: (setattr(self,'emision_en_curso',False),avisar_fin(False,None),messagebox.showwarning('ROMERAL · Impresión pendiente',texto,parent=self)))
      threading.Thread(target=imprimir_en_segundo_plano,daemon=True).start()
     else:
+     # Queued before the modal warnings below, so the screen updates while they are open.
+     self.after(0,lambda:avisar_fin(False,None))
      # Solo reconocer agotamiento cuando la respuesta oficial contiene una señal explícita.
      # Nunca equiparar errores de red, timeouts o respuestas inciertas con falta de folios.
      alerta=registrar_alerta(APP_DIR,venta_id,mensaje)
@@ -1146,11 +1160,39 @@ class Romeral(tk.Tk):
   tk.Label(tarjeta,textvariable=tarjeta_var,bg='white',fg='#17385C',justify='left',anchor='nw',
            font=('Arial',13)).pack(anchor='w')
 
+  def cerrar_ventana_canje():
+   try:
+    if win.winfo_exists():
+     win.destroy();self.campo_cantidad.focus_set()
+   except tk.TclError:
+    pass
+
+  def boleta_terminada(exito,folio):
+   # Runs on the Tk thread from emitir_automaticamente(); the cashier may
+   # have closed this window in the meantime.
+   if not win.winfo_exists():return
+   if exito:
+    banner_var.set(f'BOLETA IMPRESA\nFolio {folio}. Volviendo a la pantalla principal.')
+    banner_label.configure(bg='#DDF0E6',fg='#19705B')
+    self.after(1500,cerrar_ventana_canje)
+   else:
+    # The warning emitir_automaticamente() shows explains what happened;
+    # the window stays open so the cashier reads it.
+    banner_var.set('REVISAR\nLa boleta no se completó. Lee el aviso antes de continuar.')
+    banner_label.configure(bg='#FFF0CF',fg='#744300')
+
   def canjear_click():
    if not estado['habilitado'] or not estado['code']:
     return
-   mensaje=controller.canjear(estado['code'])
-   messagebox.showinfo('Canje de entrada',mensaje,parent=win)
+   resultado=controller.canjear(estado['code'],al_terminar=boleta_terminada)
+   if resultado.emision_iniciada:
+    estado['ticket']=None;tarjeta.pack_forget()
+    banner_var.set('CANJE LISTO\nEmitiendo e imprimiendo la boleta. Esta ventana se cerrará sola.')
+    banner_label.configure(bg='#DDF0E6',fg='#19705B')
+    habilitar_boton(False)
+    banner_label.pack(fill='x',pady=(0,16),before=boton_canjear)
+    return
+   messagebox.showinfo('Canje de entrada',resultado.mensaje,parent=win)
    # Re-read the ticket so the screen reflects the real post-redeem state
    # (REDEEMED, folio pending/confirmed) instead of guessing it locally.
    ticket=_lookup_seguro(estado['code'])
