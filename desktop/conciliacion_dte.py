@@ -30,7 +30,7 @@ def _cambiar(db, venta_id, destino, origen, evidencia, folio=None):
         FROM control_emision c JOIN ventas v ON v.id=c.venta_id WHERE c.venta_id=?""",(venta_id,)).fetchone()
     if actual is None: raise ValueError('Venta sin control DTE')
     previo,folio_actual,estado_venta,ref=actual
-    if estado_venta=='ANULADA_PRUEBA': raise ValueError('Venta anulada')
+    if estado_venta in ('ANULADA_PRUEBA','ANULADA'): raise ValueError('Venta anulada')
     if previo=='EMITIDA': raise ValueError('Emisión ya confirmada: inmutable')
     if destino=='EMITIDA':
         if origen!='RESPUESTA_VERIFICADA': raise ValueError('No se puede confirmar emisión manualmente sin respuesta verificada')
@@ -55,7 +55,7 @@ def _cambiar(db, venta_id, destino, origen, evidencia, folio=None):
         # Solo una confirmación con evidencia actualiza la venta tributaria.
         if destino=='EMITIDA':
             db.execute("""UPDATE ventas SET estado_boleta='EMITIDA',folio_dte=?,fecha_emision=?
-              WHERE id=? AND estado_boleta!='ANULADA_PRUEBA' """,(folio,ahora,venta_id))
+              WHERE id=? AND estado_boleta NOT IN ('ANULADA_PRUEBA','ANULADA') """,(folio,ahora,venta_id))
     return destino
 
 def reservar(db,venta_id,evidencia):

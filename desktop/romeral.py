@@ -739,15 +739,14 @@ class Romeral(tk.Tk):
    return False
   # No admitir nuevas ventas cuando exista un envío tributario sin resultado definitivo.
   # El cajero debe conciliarlo con Facturacion.com antes de continuar.
-  try:
-   _pendiente=conn.execute("SELECT venta_id,estado FROM intentos_soap_dte WHERE estado IN ('ENVIO_INICIADO','INCIERTO') ORDER BY id LIMIT 1").fetchone()
-  except sqlite3.OperationalError:
-   _pendiente=None
+  from resolucion_dte import envio_bloqueante
+  _pendiente=envio_bloqueante(conn)
   if _pendiente:
    messagebox.showerror('DTE pendiente de conciliación',
     f'La venta {_pendiente[0]} tiene un envío SOAP en estado {_pendiente[1]}.\n\n'
-    'No se puede registrar otra venta hasta comprobar su estado en Facturacion.com.\n'
-    'No repitas la emisión ni modifiques manualmente el folio.',parent=self)
+    'No se puede registrar otra venta hasta resolverla.\n'
+    'Revisa en el portal de Facturacion.cl si la boleta existe y luego, en Opciones > Control DTE, '
+    'usa REEMITIR BOLETA o ANULAR VENTA (requiere clave de supervisor).',parent=self)
    return False
   if not self.comprobar_jornada():return False
   return True
@@ -1098,7 +1097,7 @@ class Romeral(tk.Tk):
       llavero='Disponible (no se accedió a la contraseña)'
      except ImportError:
       llavero='Dependencia keyring no instalada'
-     pendientes=conn.execute("SELECT COUNT(*) FROM ventas WHERE estado_boleta NOT IN ('EMITIDA','ANULADA_PRUEBA')").fetchone()[0]
+     pendientes=conn.execute("SELECT COUNT(*) FROM ventas WHERE estado_boleta NOT IN ('EMITIDA','ANULADA_PRUEBA','ANULADA')").fetchone()[0]
      info.set('Configuración de PRODUCCIÓN localizada: SÍ\nCampos de identificación presentes: '+('SÍ' if campos else 'NO')+'\nLlavero del sistema: '+llavero+'\nVentas no confirmadas como emitidas: '+str(pendientes)+'\n\nAutenticación remota: NO VERIFICADA EN ESTE PANEL\nEmisión: BLOQUEADA\nFolios: NO SOLICITADOS\n\nEste panel no modifica las ventas ni transmite datos.')
     except (OSError,ValueError) as exc:
      info.set('No se pudo validar el archivo de configuración.\nEmisión bloqueada.\nDetalle: '+type(exc).__name__)
@@ -1429,10 +1428,10 @@ class Romeral(tk.Tk):
 
  def panel_control_dte(self):
   """Panel de conciliación local, estrictamente de lectura. Nunca transmite DTE."""
-  win=tk.Toplevel(self);win.title('ROMERAL | Control de boletas DTE 39 · solo lectura')
+  win=tk.Toplevel(self);win.title('ROMERAL | Control de boletas DTE 39')
   win.geometry('1120x680');win.minsize(950,530);win.configure(bg='#f1f6fc')
   tk.Label(win,text='CONTROL DE BOLETAS ELECTRÓNICAS · DTE 39',bg='#f1f6fc',fg='#082e56',font=('Arial',19,'bold')).pack(pady=(16,4))
-  tk.Label(win,text='SOLO LECTURA · Emisión bloqueada · Sin envío a Facturacion.com',bg='#f1f6fc',fg='#854900',font=('Arial',12,'bold')).pack(pady=(0,10))
+  tk.Label(win,text='Reemitir y anular piden clave de supervisor · Revisa el portal de Facturacion.cl antes',bg='#f1f6fc',fg='#854900',font=('Arial',12,'bold')).pack(pady=(0,10))
   estado=tk.StringVar();tk.Label(win,textvariable=estado,bg='white',fg='#10294c',font=('Arial',12,'bold'),justify='left',anchor='w',padx=14,pady=12).pack(fill='x',padx=18,pady=(0,8))
   cols=('id','fecha','tipo','personas','total','pago','estado','folio','alerta')
   style=ttk.Style(win)
@@ -1446,22 +1445,27 @@ class Romeral(tk.Tk):
   tree.tag_configure('alerta',background='#fff0d5',foreground='#633500')
   tree.tag_configure('anulada',background='#edf1f6',foreground='#526276')
   tk.Label(win,text='Una venta pendiente no está emitida. Una marca local EMITIDA no acredita por sí sola aceptación del SII.',bg='#f1f6fc',fg='#38485a',font=('Arial',10)).pack(pady=4)
+  from resolucion_dte import envio_bloqueante
   def actualizar():
    from registro_intentos_soap import crear_tabla as crear_intentos
    crear_intentos(conn)
    for item in tree.get_children():tree.delete(item)
-   rows=conn.execute("""SELECT id,fecha,tipo,cantidad,total,medio,estado_boleta,folio_dte,fecha_emision,ultimo_error_emision
-      FROM ventas ORDER BY id DESC LIMIT 2000""").fetchall()
+   # estado_boleta stays PENDIENTE_INTEGRACION while a send is unresolved;
+   # only intentos_soap_dte tells a never-sent sale from one stuck mid-send.
+   rows=conn.execute("""SELECT v.id,v.fecha,v.tipo,v.cantidad,v.total,v.medio,v.estado_boleta,v.folio_dte,v.fecha_emision,v.ultimo_error_emision,i.estado
+      FROM ventas v LEFT JOIN intentos_soap_dte i ON i.venta_id=v.id ORDER BY v.id DESC LIMIT 2000""").fetchall()
    pendientes=anuladas=marcadas=revision=0
    for r in rows:
-    vid,fecha,tipo,n,total,medio,est,folio,emision,error=r
+    vid,fecha,tipo,n,total,medio,est,folio,emision,error,envio=r
     est=est or 'SIN_ESTADO'
-    if est=='ANULADA_PRUEBA':
-     anuladas+=1;alerta='Excluida de emisión';tag='anulada'
+    if est in ('ANULADA_PRUEBA','ANULADA'):
+     anuladas+=1;alerta='Anulada · excluida de emisión';tag='anulada'
      if folio or emision:alerta='ALERTA: anulada con datos DTE';revision+=1;tag='alerta'
     elif est=='PENDIENTE_INTEGRACION':
      pendientes+=1
      if folio or emision:alerta='ALERTA: pendiente con datos DTE';revision+=1;tag='alerta'
+     elif envio in ('ENVIO_INICIADO','INCIERTO'):alerta='ENVÍO INCIERTO · bloquea caja';revision+=1;tag='alerta'
+     elif envio:alerta=f'Envío {envio} · revisar portal';revision+=1;tag='alerta'
      else:alerta='Pendiente, no transmitida';tag=''
     elif est=='EMITIDA':
      marcadas+=1
@@ -1481,8 +1485,10 @@ class Romeral(tk.Tk):
     else:
      revision+=1;alerta='Revisión manual obligatoria';tag='alerta'
     if error and est!='ANULADA_PRUEBA':alerta='Revisar error / estado';tag='alerta'
-    tree.insert('','end',values=(vid,str(fecha).replace('T',' '),nombre_visible(tipo),n,pesos(total),medio,est,folio or '—',alerta),tags=(tag,) if tag else ())
-   estado.set(f'Pendientes sin confirmar: {pendientes}    |    Marcadas emitidas: {marcadas}    |    Anuladas de prueba: {anuladas}    |    Casos a revisar: {revision}\nNo se modifica ningún registro ni se asignan folios.')
+    tree.insert('','end',iid=str(vid),values=(vid,str(fecha).replace('T',' '),nombre_visible(tipo),n,pesos(total),medio,est,folio or '—',alerta),tags=(tag,) if tag else ())
+   bloqueo=envio_bloqueante(conn)
+   aviso=f'CAJA BLOQUEADA por la venta {bloqueo[0]} ({bloqueo[1]}): selecciónala y usa REEMITIR o ANULAR.' if bloqueo else 'La caja no tiene envíos sin resultado.'
+   estado.set(f'Pendientes sin confirmar: {pendientes}    |    Marcadas emitidas: {marcadas}    |    Anuladas: {anuladas}    |    Casos a revisar: {revision}\n'+aviso)
   def previsualizar_dte():
    seleccion=tree.selection()
    if not seleccion:
@@ -1516,11 +1522,89 @@ class Romeral(tk.Tk):
     messagebox.showinfo('Exportación','Informe local guardado. No se envió información al proveedor.',parent=win)
    except OSError as exc:
     messagebox.showerror('Exportación',str(exc),parent=win)
+  def seleccionada():
+   seleccion=tree.selection()
+   if not seleccion:
+    messagebox.showwarning('Selecciona una venta','Selecciona una venta de la tabla.',parent=win);return None
+   return int(seleccion[0])
+  def reemitir():
+   vid=seleccionada()
+   if vid is None:return
+   self.reemitir_venta(vid,win,actualizar)
+  def anular():
+   vid=seleccionada()
+   if vid is None:return
+   self.anular_venta(vid,win,actualizar)
+  resolver=tk.Frame(win,bg='#f1f6fc');resolver.pack(fill='x',padx=18,pady=(5,0))
+  self.boton_color(resolver,'REEMITIR BOLETA · SUPERVISOR',reemitir,'#16734B',size=11).pack(side='left',fill='x',expand=True,padx=3)
+  self.boton_color(resolver,'ANULAR VENTA · SUPERVISOR',anular,'#8B4A25',size=11).pack(side='left',fill='x',expand=True,padx=3)
   acciones=tk.Frame(win,bg='#f1f6fc');acciones.pack(fill='x',padx=18,pady=(5,15))
   self.boton_color(acciones,'VISTA PREVIA TXT · NO EMITIR',previsualizar_dte,'#285d78',size=11).pack(side='left',fill='x',expand=True,padx=3)
   self.boton_color(acciones,'EXPORTAR CONTROL CSV',exportar_control,'#285d78',size=11).pack(side='left',fill='x',expand=True,padx=3)
-  self.boton_color(win,'ACTUALIZAR CONTROL DTE · SOLO LECTURA',actualizar,'#176B87',size=12).pack(fill='x',padx=18,pady=(0,8))
+  self.boton_color(win,'ACTUALIZAR CONTROL DTE',actualizar,'#176B87',size=12).pack(fill='x',padx=18,pady=(0,8))
   actualizar()
+
+ def reemitir_venta(self, vid, ventana, al_terminar):
+  """Vuelve a enviar una venta cuyo envío quedó incierto. Puede emitir una segunda boleta real."""
+  from resolucion_dte import NoPermitido, revisar_reemision, respuesta_guardada, liberar_para_reemision, respaldar
+  if self.emision_en_curso:
+   messagebox.showwarning('Emisión en curso','Espera el resultado de la emisión en curso.',parent=ventana);return
+  try:datos=revisar_reemision(conn,vid)
+  except NoPermitido as exc:
+   messagebox.showwarning('No se puede reemitir',str(exc),parent=ventana);return
+  _,folio_previo=respuesta_guardada(APP_DIR,vid)
+  aviso_folio=(f'\n\nATENCIÓN: la respuesta guardada de Facturacion.cl indica el FOLIO {folio_previo}. '
+   'Esta venta probablemente YA TIENE BOLETA.') if folio_previo else ''
+  if not messagebox.askyesno('REEMITIR BOLETA · REVISA EL PORTAL',
+    f'Venta {vid} · {nombre_visible(datos["tipo"])} · {datos["cantidad"]} pers. · {pesos(datos["total"])} · {datos["medio"]}\n'
+    f'Envío anterior: {datos["envio"]} ({datos["envio_creado"]})'+aviso_folio+'\n\n'
+    'Antes de seguir, revisa en el portal de Facturacion.cl si esta boleta ya existe.\n'
+    'Si el envío anterior sí llegó, reemitir crea una SEGUNDA boleta real.\n\n'
+    '¿Revisaste el portal y quieres reemitirla?',icon='warning',parent=ventana):return
+  if not self.autorizar_supervisor():return
+  try:
+   respaldo=respaldar(conn,APP_DIR,'romeral_antes_reemision')
+   liberar_para_reemision(conn,vid,datetime.now().date(),APP_DIR)
+  except NoPermitido as exc:
+   messagebox.showwarning('No se puede reemitir',str(exc),parent=ventana);return
+  except Exception as exc:
+   messagebox.showerror('No se pudo reemitir',f'No se modificó la venta: {exc}',parent=ventana);return
+  al_terminar()
+  self.estado.set(f'Venta {vid} liberada para reemisión (respaldo {respaldo.name}) · emitiendo')
+  self.emitir_automaticamente(vid,datos['total'],al_terminar=lambda exito,folio:ventana.winfo_exists() and al_terminar())
+
+ def anular_venta(self, vid, ventana, al_terminar):
+  """Anula una venta sin boleta: sale del cierre y deja de bloquear la caja; queda en el historial."""
+  from resolucion_dte import NoPermitido, revisar_anulacion, anular_venta, respaldar
+  try:datos=revisar_anulacion(conn,vid)
+  except NoPermitido as exc:
+   messagebox.showwarning('No se puede anular',str(exc),parent=ventana);return
+  extra=''
+  if datos['envio'] in ('ENVIO_INICIADO','INCIERTO'):
+   extra=('\n\nEsta venta tiene un envío incierto. Si la boleta sí se emitió, '
+    'debes anularla con nota de crédito en el portal de Facturacion.cl.')
+  if datos['origen']=='ONLINE':
+   extra+=('\n\nEs el canje de una entrada online. La entrada sigue marcada como usada en el sistema '
+    'de entradas: anular la venta no permite volver a canjearla.')
+  if not messagebox.askyesno('ANULAR VENTA',
+    f'Venta {vid} · {str(datos["fecha"]).replace("T"," ")}\n'
+    f'{nombre_visible(datos["tipo"])} · {datos["cantidad"]} pers. · {pesos(datos["total"])} · {datos["medio"]}\n\n'
+    'La venta queda ANULADA: no cuenta en el cierre de caja y no se emitirá boleta. '
+    'Se conserva en el historial.'+extra+'\n\n¿Anularla?',icon='warning',parent=ventana):return
+  motivo=simpledialog.askstring('Motivo de la anulación','Escribe el motivo (obligatorio):',parent=ventana)
+  if motivo is None:return
+  if not motivo.strip():
+   messagebox.showwarning('Motivo','Debes escribir un motivo. No se anuló.',parent=ventana);return
+  if not self.autorizar_supervisor():return
+  try:
+   respaldo=respaldar(conn,APP_DIR,'romeral_antes_anulacion')
+   anular_venta(conn,vid,motivo)
+  except NoPermitido as exc:
+   messagebox.showwarning('No se puede anular',str(exc),parent=ventana);return
+  except Exception as exc:
+   messagebox.showerror('No se pudo anular',f'No se modificó la venta: {exc}',parent=ventana);return
+  self.actualizar_resumen();al_terminar()
+  messagebox.showinfo('Venta anulada',f'La venta {vid} quedó ANULADA.\nRespaldo: {respaldo}',parent=ventana)
 
  def panel_comprobantes(self):
   import webbrowser
@@ -1545,7 +1629,7 @@ class Romeral(tk.Tk):
   tabla=ttk.Treeview(win,columns=cols,show='headings',selectmode='browse')
   for c,t,w in zip(cols,('N°','Fecha','Modalidad','Personas','Total','Pago','Estado DTE'),(55,145,150,80,100,100,180)):
    tabla.heading(c,text=t);tabla.column(c,width=w,anchor='center')
-  for r in conn.execute("SELECT id,fecha,tipo,cantidad,total,medio,estado_boleta FROM ventas WHERE estado_boleta != 'ANULADA_PRUEBA' ORDER BY id DESC LIMIT 500"):
+  for r in conn.execute("SELECT id,fecha,tipo,cantidad,total,medio,estado_boleta FROM ventas WHERE estado_boleta NOT IN ('ANULADA_PRUEBA','ANULADA') ORDER BY id DESC LIMIT 500"):
    tabla.insert('', 'end',iid=str(r[0]),values=(r[0],r[1].replace('T',' '),nombre_visible(r[2]),r[3],pesos(r[4]),r[5],r[6]))
   tabla.pack(fill='both',expand=True,padx=18,pady=10)
   def imprimir():
@@ -1553,7 +1637,7 @@ class Romeral(tk.Tk):
    if not sel:
     messagebox.showwarning('Selecciona una venta','Selecciona una venta de la tabla.',parent=win);return
    r=conn.execute("SELECT id,fecha,tipo,cantidad,total,medio,estado_boleta,folio_dte,fecha_emision FROM ventas WHERE id=?",(int(sel[0]),)).fetchone()
-   if not r or r[6]=='ANULADA_PRUEBA':
+   if not r or r[6] in ('ANULADA_PRUEBA','ANULADA'):
     messagebox.showerror('No disponible','La venta no está disponible.',parent=win);return
    try:
     destino=crear_comprobante_html(r,APP_DIR/'comprobantes',config('rut_empresa'))

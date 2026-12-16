@@ -26,7 +26,7 @@ def preparar_intento(db, venta_id, txt):
         raise ValueError('Solicitud inválida')
     row = db.execute('''SELECT c.estado,v.estado_boleta,v.tipo_dte
       FROM control_emision c JOIN ventas v ON v.id=c.venta_id WHERE c.venta_id=?''', (venta_id,)).fetchone()
-    if row is None or row[0] != 'RESERVADA' or row[1] == 'ANULADA_PRUEBA' or row[2] != 39:
+    if row is None or row[0] != 'RESERVADA' or row[1] in ('ANULADA_PRUEBA', 'ANULADA') or row[2] != 39:
         raise ValueError('Venta no apta para emisión')
     digest = hashlib.sha256(txt.encode('utf-8')).hexdigest()
     with db:

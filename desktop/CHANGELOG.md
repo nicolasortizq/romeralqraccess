@@ -4,6 +4,15 @@ Reconstruido a partir de las notas de versión que vivían como archivos `LEER_P
 
 Antecedente: la v1.18 (no cubierta aquí) agregó un historial de cierres de caja con clave de supervisor, sin tocar emisión tributaria.
 
+## [Sin publicar]
+Destrabar la caja cuando un envío DTE 39 queda sin resultado (cambio del repositorio, no de Rodrigo).
+
+- En Opciones > Control DTE hay dos botones nuevos, ambos con clave de supervisor y respaldo de la base antes de cambiar nada:
+  - **REEMITIR BOLETA**: solo para ventas de hoy con el envío en ENVIO_INICIADO o INCIERTO. Avisa que hay que revisar el portal antes, porque si el envío anterior sí llegó se emite una segunda boleta real, y muestra el folio si la respuesta guardada de Facturacion.cl lo trae. El intento anterior queda descrito en `eventos_dte`.
+  - **ANULAR VENTA**: pide un motivo y marca la venta `ANULADA`. No cuenta en el cierre de caja, no se puede emitir y deja de bloquear la caja; se conserva en el historial. No acepta ventas con folio: una boleta emitida se anula con nota de crédito en el portal.
+- La columna "Revisión" de Control DTE muestra "ENVÍO INCIERTO · bloquea caja" en vez de "Pendiente, no transmitida" para esas ventas, y el encabezado dice qué venta bloquea la caja.
+- El aviso "DTE pendiente de conciliación" indica dónde resolverlo.
+
 ## [v2.10.23]
 Grupos especiales pasa a color amarillo con texto negro; al seleccionarlo se oscurece y muestra una marca de selección. Sin cambios en la lógica de ventas, emisión, impresión ni QR.
 
