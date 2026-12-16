@@ -2,9 +2,11 @@
 
 Reconstruido a partir de las notas de versión que vivían como archivos `LEER_PRIMERO_*`/`LEEME*` y que hoy están en `legacy/release_notes/`. Formato basado en [Keep a Changelog](https://keepachangelog.com/), versiones en orden descendente.
 
+Numeración desde la v2.10.24: cada cambio chico que se instala en el PC del acceso sube el último número (2.10.24, 2.10.25...); un cambio grande sube el segundo (2.11.0). Cada versión instalada tiene aquí su entrada con lo que trae, y el título de la ventana muestra el mismo número.
+
 Antecedente: la v1.18 (no cubierta aquí) agregó un historial de cierres de caja con clave de supervisor, sin tocar emisión tributaria.
 
-## [Sin publicar]
+## [v2.10.24] - 2026-12-15
 Destrabar la caja cuando un envío DTE 39 queda sin resultado (cambio del repositorio, no de Rodrigo).
 
 - En Opciones > Control DTE hay dos botones nuevos, ambos con clave de supervisor y respaldo de la base antes de cambiar nada:

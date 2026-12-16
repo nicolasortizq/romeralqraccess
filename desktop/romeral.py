@@ -137,7 +137,7 @@ def validar_clave(clave,guardada):
 class Romeral(tk.Tk):
  def __init__(self):
   super().__init__()
-  self.title('ROMERAL v2.10.23 | Windows táctil 1024x768')
+  self.title('ROMERAL v2.10.24 | Windows táctil 1024x768')
   self.update_idletasks()
   self.modo_compacto = self.winfo_screenwidth() <= 1100 or self.winfo_screenheight() <= 800
   if self.modo_compacto:
@@ -440,7 +440,7 @@ class Romeral(tk.Tk):
   head=tk.Frame(self,bg=NAVY);head.pack(fill='x')
   top=tk.Frame(head,bg=NAVY);top.pack(fill='x',padx=12,pady=(5,3))
   tk.Label(top,text='ROMERAL',bg=NAVY,fg=WHITE,font=('Arial',19,'bold')).pack(side='left')
-  tk.Label(top,text='v2.10.23 · WINDOWS TÁCTIL',bg=NAVY,fg='#BED1E4',font=('Arial',9,'bold')).pack(side='left',padx=12)
+  tk.Label(top,text='v2.10.24 · WINDOWS TÁCTIL',bg=NAVY,fg='#BED1E4',font=('Arial',9,'bold')).pack(side='left',padx=12)
   tk.Label(top,textvariable=self.reloj,bg=NAVY,fg=WHITE,font=('Arial',10,'bold')).pack(side='right')
   nav=tk.Frame(head,bg=NAVY);nav.pack(fill='x',padx=10,pady=(0,6))
   fol=tk.Frame(nav,bg='#1B4264',padx=8,pady=3);fol.pack(side='left',fill='both',expand=True,padx=(0,5))
