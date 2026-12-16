@@ -79,7 +79,7 @@ def calcular_resumen_cierre(conn, fecha):
     """
     rows = conn.execute(
         "SELECT id,fecha,tipo,medio,cantidad,total,estado_boleta,folio_dte,origen "
-        "FROM ventas WHERE substr(fecha,1,10)=? AND estado_boleta != 'ANULADA_PRUEBA' "
+        "FROM ventas WHERE substr(fecha,1,10)=? AND estado_boleta NOT IN ('ANULADA_PRUEBA','ANULADA') "
         "ORDER BY id",
         (fecha,),
     ).fetchall()

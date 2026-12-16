@@ -22,7 +22,7 @@ def conciliar_respuesta(db: sqlite3.Connection, venta_id: int, xml: str):
     if actual is None:
         raise ValueError('Venta sin control tributario')
     estado, estado_venta, tipo = actual
-    if estado != 'RESERVADA' or estado_venta == 'ANULADA_PRUEBA' or tipo != 39:
+    if estado != 'RESERVADA' or estado_venta in ('ANULADA_PRUEBA', 'ANULADA') or tipo != 39:
         raise ValueError('La venta no está reservada para conciliar DTE 39')
     if not isinstance(xml, str) or len(xml) > 1_000_000:
         raise ValueError('Respuesta inválida')

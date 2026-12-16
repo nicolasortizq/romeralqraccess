@@ -19,7 +19,7 @@ def crear_comprobante_html(venta, carpeta, rut_empresa=None):
     if not rut: raise ValueError('Configura un RUT de empresa válido antes de generar comprobantes')
     if len(venta)!=9: raise ValueError('Venta incompleta')
     vid,fecha,tipo,personas,total,medio,estado,folio,emision=venta
-    if estado=='ANULADA_PRUEBA': raise ValueError('Venta anulada')
+    if estado in ('ANULADA_PRUEBA','ANULADA'): raise ValueError('Venta anulada')
     ejemplo = vid == 'EJEMPLO' and estado == 'SIMULACIÓN'
     if int(personas)<1 or int(total)<1: raise ValueError('Datos inválidos')
     def e(v): return escape(str(v),quote=True)
