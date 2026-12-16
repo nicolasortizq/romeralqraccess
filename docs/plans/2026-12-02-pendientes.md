@@ -54,3 +54,10 @@ Esta lista reemplaza la de `2026-12-01-prueba-puerta-rodrigo.md`.
 12. Confirmar que DKIM quedó activo en Google Workspace.
 13. Dar a los correos propios de WooCommerce el mismo estilo que el correo del QR. Lo hace Nico en wp-admin.
 14. Acordar con Rodrigo cómo se entregan sus cambios a la app, para no integrar versiones nuevas a mano.
+
+## Próxima versión del escritorio (v2.10.25)
+
+Agregado el 15 de diciembre, después de instalar la v2.10.24 (botones REEMITIR BOLETA y ANULAR VENTA en Control DTE). Decisión de Nico: no se hace ahora.
+
+15. **Guardar el error real de un envío DTE 39 incierto.** Cuando la llamada `Procesar` a Facturacion.cl falla, `EMISION_REAL_CONTROLADA.py` marca el envío INCIERTO y descarta la excepción original (`raise ... from None`), así que no queda registro de qué pasó. Así ocurrió con la venta 420, que no tiene `romeral_soap_respuesta_venta_420.xml`. El cambio guarda el tipo y el mensaje del error en `eventos_dte` de la venta, sin tocar el envío ni su resultado. Si el proceso se corta por el límite de 100 s de la caja (`TimeoutExpired`), también se registra.
+    - Para la 420, todavía se puede saber qué pasó con sus líneas de `romeral_diagnostico_etapas.jsonl` (los segundos de `FIN_PROCESO_EMISION`) y con el evento `REEMISION_AUTORIZADA` en `romeral.sqlite3`.
