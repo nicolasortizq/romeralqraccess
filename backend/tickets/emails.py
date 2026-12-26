@@ -14,6 +14,7 @@ import qrcode
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
+from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 # Content-ID of the inline QR image part. The HTML template references it as
@@ -46,21 +47,23 @@ def _format_valid_until(valid_until) -> str:
     return _format_long_date(valid_until)
 
 
-def _blackout_note(ticket) -> str:
-    """Builds the suffix for the validity line from the season's
-    SeasonBlackoutDate rows: " (no válida el 1 de enero...)" for a general
-    ticket, ", incluido el 1 de enero..." for one sold as the all-days
-    product. Rodrigo charges more on those dates, so a buyer must see
-    upfront whether their ticket works then. Empty if the season has none."""
-    dates = [bd.date for bd in ticket.season.blackout_dates.all()]
+def _validity_label(ticket) -> str:
+    """The validity line of the email. Rodrigo charges more on the season's
+    blackout dates, so a buyer must see upfront which days their ticket
+    works: a holiday ticket only those, a general one every day but those."""
+    dates = sorted(bd.date for bd in ticket.season.blackout_dates.all())
+    season = f"Toda la temporada, hasta el {_format_valid_until(ticket.valid_until)}"
+    if ticket.holiday_only:
+        # Holidays already gone by at purchase time are not offered.
+        bought = timezone.localtime(ticket.purchased_at).date()
+        dates = [d for d in dates if d >= bought]
     if not dates:
-        return ""
+        return "Solo en días festivos" if ticket.holiday_only else season
     formatted = " y ".join(_format_long_date(d) for d in dates)
-    one = len(dates) == 1
-    prefix = "el" if one else "los días"
-    if ticket.valid_on_blackout_dates:
-        return f", {'incluido' if one else 'incluidos'} {prefix} {formatted}"
-    return f" (no válida {prefix} {formatted})"
+    prefix = "el" if len(dates) == 1 else "los días"
+    if ticket.holiday_only:
+        return f"Solo {prefix} {formatted}"
+    return f"{season} (no válida {prefix} {formatted})"
 
 
 def _people_label(people_count: int) -> str:
@@ -161,6 +164,7 @@ def send_ticket_email(ticket, code: str) -> None:
     content (prefix VR1, uppercase letters and digits); the ticket itself
     only has `code_hash`.
     """
+    validity_label = _validity_label(ticket)
     context = {
         "buyer_first_name": ticket.buyer_name.split(" ")[0] if ticket.buyer_name else "",
         "buyer_name": ticket.buyer_name,
@@ -171,8 +175,7 @@ def send_ticket_email(ticket, code: str) -> None:
         "order_number": ticket.woo_order_number,
         "purchased_at_label": _short_date(ticket.purchased_at),
         "people_label": _people_label(ticket.people_count),
-        "valid_until_label": _format_valid_until(ticket.valid_until),
-        "blackout_note": _blackout_note(ticket),
+        "validity_label": validity_label,
         "lines": [
             {
                 "product_name": line.product_name,
@@ -195,8 +198,7 @@ def send_ticket_email(ticket, code: str) -> None:
         f"Muestra el codigo QR de este correo en el acceso. Si la imagen no "
         f"se ve, dicta o escribe el codigo de arriba.\n\n"
         f"Personas: {_people_label(ticket.people_count)}\n"
-        f"Valida hasta el {_format_valid_until(ticket.valid_until)}"
-        f"{_blackout_note(ticket)}.\n"
+        f"Vigencia: {validity_label}.\n"
     )
 
     message = _RelatedMultipartEmail(

@@ -249,12 +249,12 @@ WOOCOMMERCE_API_URL = os.environ.get('WOOCOMMERCE_API_URL', '')
 WOOCOMMERCE_API_KEY = os.environ.get('WOOCOMMERCE_API_KEY', '')
 WOOCOMMERCE_API_SECRET = os.environ.get('WOOCOMMERCE_API_SECRET', '')
 
-# WooCommerce product IDs (comma separated) sold as the "all days" ticket,
-# which is also valid on the season's blackout dates. Empty means every
+# WooCommerce product IDs (comma separated) sold as the holiday ticket, which
+# is valid only on the season's blackout dates. Empty means every
 # ticket is a general one. A non-numeric value stops the server at startup
 # instead of silently selling tickets that would be rejected at the gate.
-WOO_ALL_DAYS_PRODUCT_IDS = frozenset(
+WOO_HOLIDAY_PRODUCT_IDS = frozenset(
     int(value)
-    for value in os.environ.get('WOO_ALL_DAYS_PRODUCT_IDS', '').split(',')
+    for value in os.environ.get('WOO_HOLIDAY_PRODUCT_IDS', '').split(',')
     if value.strip()
 )
