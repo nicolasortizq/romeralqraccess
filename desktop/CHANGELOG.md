@@ -6,6 +6,12 @@ Numeración desde la v2.10.24: cada cambio chico que se instala en el PC del acc
 
 Antecedente: la v1.18 (no cubierta aquí) agregó un historial de cierres de caja con clave de supervisor, sin tocar emisión tributaria.
 
+## [v2.10.25] - 2026-12-26
+Aviso al escanear una entrada online que no sirve ese día (cambio del repositorio, no de Rodrigo).
+
+- Al buscar una entrada vigente que hoy no sirve (la general el 1 de enero, o la "Entrada 1 de enero" cualquier otro día), la ventana de canje muestra "NO SIRVE HOY" en rojo con el motivo y deja bloqueado el botón CANJEAR Y EMITIR BOLETA. Antes decía "ENTRADA VÁLIDA" en verde y el motivo aparecía recién al apretar el botón.
+- Sin cambios en ventas presenciales, emisión, impresión ni cierre de caja.
+
 ## [v2.10.24] - 2026-12-15
 Destrabar la caja cuando un envío DTE 39 queda sin resultado (cambio del repositorio, no de Rodrigo).
 
