@@ -71,9 +71,16 @@ class OnlineTicketAdmin(admin.ModelAdmin):
         "status",
         "invoice_status",
         "invoice_folio",
+        "valid_on_blackout_dates",
         "purchased_at",
     )
-    list_filter = ("status", "invoice_status", "source", "season")
+    list_filter = (
+        "status",
+        "invoice_status",
+        "valid_on_blackout_dates",
+        "source",
+        "season",
+    )
     search_fields = ("woo_order_number", "buyer_email", "buyer_name")
     date_hierarchy = "purchased_at"
     inlines = (OnlineTicketLineInline, TicketEventInline)

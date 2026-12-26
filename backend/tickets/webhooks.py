@@ -90,6 +90,16 @@ def _parse_purchased_at(order: dict):
     return dt
 
 
+def _is_all_days_order(line_items: list) -> bool:
+    """True only if every line is the all-days product. The store keeps the
+    two ticket types from being mixed; if an order mixes them anyway, its
+    single QR covers everyone, so it gets the more restrictive validity."""
+    return bool(line_items) and all(
+        item.get("product_id") in settings.WOO_ALL_DAYS_PRODUCT_IDS
+        for item in line_items
+    )
+
+
 def create_ticket_from_order(order: dict, send_email: bool = True) -> OnlineTicket:
     """Creates one OnlineTicket (plus one OnlineTicketLine per line item)
     from a WooCommerce order payload. Idempotent on woo_order_id: calling
@@ -154,6 +164,7 @@ def create_ticket_from_order(order: dict, send_email: bool = True) -> OnlineTick
                 purchased_at=_parse_purchased_at(order),
                 season=season,
                 valid_until=season.ends_on,
+                valid_on_blackout_dates=_is_all_days_order(line_items),
                 status="VALID",
                 source="WEBHOOK",
             ),

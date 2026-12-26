@@ -24,13 +24,16 @@ _NOT_REDEEMABLE_REASONS = {
 _DEFAULT_BLACKOUT_REASON = "Esta entrada no es valida hoy."
 
 
-def _blackout_reason(season_id, on_date) -> Optional[str]:
+def _blackout_reason(ticket, on_date) -> Optional[str]:
     """Returns the reason text if `on_date` is a blackout date for this
-    season (e.g. Jan 1, sold presencial at a higher price due to demand),
+    ticket's season (e.g. Jan 1, sold presencial at a higher price due to demand),
     else None. One extra query per lookup/redeem; blackout dates are rare
-    and the table stays tiny, so this isn't worth caching."""
+    and the table stays tiny, so this isn't worth caching. Tickets sold as the all-days product are
+    exempt."""
+    if ticket.valid_on_blackout_dates:
+        return None
     blackout = (
-        SeasonBlackoutDate.objects.filter(season_id=season_id, date=on_date)
+        SeasonBlackoutDate.objects.filter(season_id=ticket.season_id, date=on_date)
         .values_list("reason", flat=True)
         .first()
     )
@@ -83,7 +86,7 @@ class OnlineTicketOut(Schema):
         today = timezone.localdate()
         if today > obj.valid_until:
             return "fuera de temporada"
-        blackout = _blackout_reason(obj.season_id, today)
+        blackout = _blackout_reason(obj, today)
         if blackout is not None:
             return blackout
         return None
@@ -128,7 +131,7 @@ def redeem_ticket(request, code: str, payload: RedeemIn):
         if today > ticket.valid_until:
             raise HttpError(409, "Esta entrada es de una temporada que ya terminó.")
 
-        blackout = _blackout_reason(ticket.season_id, today)
+        blackout = _blackout_reason(ticket, today)
         if blackout is not None:
             raise HttpError(409, blackout)
 

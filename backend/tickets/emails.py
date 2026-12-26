@@ -46,17 +46,20 @@ def _format_valid_until(valid_until) -> str:
     return _format_long_date(valid_until)
 
 
-def _blackout_note(season) -> str:
-    """Builds the "(no valida el 1 de enero)"-style suffix for the
-    validity line, from this season's SeasonBlackoutDate rows -- added
-    because Rodrigo sells presencial at a higher price on Jan 1 due to
-    demand, so a buyer must see upfront that their online ticket won't
-    work that specific day. Empty string if the season has none."""
-    dates = [bd.date for bd in season.blackout_dates.all()]
+def _blackout_note(ticket) -> str:
+    """Builds the suffix for the validity line from the season's
+    SeasonBlackoutDate rows: " (no válida el 1 de enero...)" for a general
+    ticket, ", incluido el 1 de enero..." for one sold as the all-days
+    product. Rodrigo charges more on those dates, so a buyer must see
+    upfront whether their ticket works then. Empty if the season has none."""
+    dates = [bd.date for bd in ticket.season.blackout_dates.all()]
     if not dates:
         return ""
     formatted = " y ".join(_format_long_date(d) for d in dates)
-    prefix = "el" if len(dates) == 1 else "los días"
+    one = len(dates) == 1
+    prefix = "el" if one else "los días"
+    if ticket.valid_on_blackout_dates:
+        return f", {'incluido' if one else 'incluidos'} {prefix} {formatted}"
     return f" (no válida {prefix} {formatted})"
 
 
@@ -169,7 +172,7 @@ def send_ticket_email(ticket, code: str) -> None:
         "purchased_at_label": _short_date(ticket.purchased_at),
         "people_label": _people_label(ticket.people_count),
         "valid_until_label": _format_valid_until(ticket.valid_until),
-        "blackout_note": _blackout_note(ticket.season),
+        "blackout_note": _blackout_note(ticket),
         "lines": [
             {
                 "product_name": line.product_name,
@@ -193,7 +196,7 @@ def send_ticket_email(ticket, code: str) -> None:
         f"se ve, dicta o escribe el codigo de arriba.\n\n"
         f"Personas: {_people_label(ticket.people_count)}\n"
         f"Valida hasta el {_format_valid_until(ticket.valid_until)}"
-        f"{_blackout_note(ticket.season)}.\n"
+        f"{_blackout_note(ticket)}.\n"
     )
 
     message = _RelatedMultipartEmail(
