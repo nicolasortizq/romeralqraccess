@@ -444,7 +444,9 @@ components:
             canjeada; o el motivo configurado en `SeasonBlackoutDate` (por
             ejemplo "Tarifa especial de alta demanda.") cuando hoy es una
             fecha excluida de la temporada, aunque la entrada siga vigente
-            cualquier otro día. Nulo o ausente cuando el `status` guardado
+            cualquier otro día. Las entradas vendidas como "todos los días"
+            no se ven afectadas por esas fechas. Nulo o ausente cuando el
+            `status` guardado
             ya refleja la realidad.
           example: "fuera de temporada"
 
