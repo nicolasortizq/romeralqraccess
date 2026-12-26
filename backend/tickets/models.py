@@ -119,11 +119,11 @@ class OnlineTicket(models.Model):
     season = models.ForeignKey(Season, on_delete=models.PROTECT, related_name="tickets")
     valid_until = models.DateField()
     # Set when the ticket is created, from the product that was bought, so a
-    # later change to WOO_ALL_DAYS_PRODUCT_IDS never alters a sold ticket.
-    valid_on_blackout_dates = models.BooleanField(
+    # later change to WOO_HOLIDAY_PRODUCT_IDS never alters a sold ticket.
+    holiday_only = models.BooleanField(
         default=False,
-        help_text="Sold as the all-days product: also redeemable on the "
-        "season's blackout dates (Dec 25 and Jan 1).",
+        help_text="Sold as the holiday product (Jan 1): redeemable only on "
+        "the season's blackout dates.",
     )
     status = models.CharField(max_length=30, choices=STATUS_CHOICES, default="VALID")
     redeemed_at = models.DateTimeField(null=True, blank=True)

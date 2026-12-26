@@ -71,13 +71,13 @@ class OnlineTicketAdmin(admin.ModelAdmin):
         "status",
         "invoice_status",
         "invoice_folio",
-        "valid_on_blackout_dates",
+        "holiday_only",
         "purchased_at",
     )
     list_filter = (
         "status",
         "invoice_status",
-        "valid_on_blackout_dates",
+        "holiday_only",
         "source",
         "season",
     )

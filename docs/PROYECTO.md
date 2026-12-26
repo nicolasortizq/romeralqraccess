@@ -119,10 +119,10 @@ Todo lo conversado sobre la arquitectura en la nube sigue vigente. Se aplica en 
 ## 4. Reglas de negocio
 
 1. **Entrada general.** Es el único producto que entra al sistema por ahora y da acceso al parque acuático. Cabañas, camping y piscina temperada se gestionan con formularios y agenda, y quedan para el futuro.
-2. **Precio.** $10.000 CLP la entrada general y $12.000 CLP la entrada todos los días. En caja, la general vale $12.000 el 25 de diciembre y el 1 de enero. Puede cambiar, así que es un parámetro.
+2. **Precio.** $10.000 CLP la entrada general y $12.000 CLP la entrada 1 de enero. En caja, la general vale $12.000 el 25 de diciembre y el 1 de enero. Puede cambiar, así que es un parámetro.
    - **[PROPUESTA]** El precio del acceso vive como configuración en nuestro sistema. Las ventas online usan lo que el cliente pagó en WooCommerce. Así, un descuento en la web no cambia el precio en el acceso.
 3. **Vigencia.** Una entrada online deja de ser para una fecha específica y sirve para cualquier día de la temporada en que se compró. La fecha de término de la temporada es un parámetro configurable, no una fecha fija en el código.
-   - **Festivos.** El 25 de diciembre y el 1 de enero la entrada general online no sirve: quien llegue con ella compra otra. La entrada todos los días sirve toda la temporada, incluidos esos dos días. Las fechas se cargan en cada temporada (`SeasonBlackoutDate`) y el producto se indica en `WOO_ALL_DAYS_PRODUCT_IDS`.
+   - **Festivos.** El 25 de diciembre y el 1 de enero la entrada general online no sirve: quien llegue con ella compra otra. La entrada 1 de enero sirve solo en las fechas cargadas como festivo, no en el resto de la temporada. Las fechas se cargan en cada temporada (`SeasonBlackoutDate`) y el producto se indica en `WOO_HOLIDAY_PRODUCT_IDS`.
    - Cada compra lleva un solo tipo de entrada. Si un pedido llegara mezclado, se trata como general.
 4. **Canje.** Una entrada se canjea una sola vez, completa, para todas las personas que incluye. No hay canjes parciales ni reingresos; el control dentro del parque se hace con pulseras.
 5. **Entradas gratuitas y con descuento.** Existen, y por ahora solo en el acceso.
